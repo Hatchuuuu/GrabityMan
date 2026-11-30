@@ -86,4 +86,5 @@ python scripts/verify_env.py --json
 - **Gate 0 Confirmation:** Always ask Lite (`~1.5 GB`) vs Full (`~10 GB`) + safety notice before downloading.
 - **Zero Style Bleed / V4 Fidelity:** Never turn a flat 2D reference into chibi or 3D; match reference character, world, captions, voiceover & pacing 100%.
 - **Physical Consistency:** Zero moonwalking, head yaw clamped `±37°`, true world-space aiming, realistic sitting/sleeping poses, `>= 0.03` surface separation.
+- **Zero Watermarks / Zero Mode Badges:** NEVER draw corner mode labels (`V1`, `V2`, `V3`, `V4`, `"COMIC-POP 3D"`, `"CINEMA 3D"`, `"FLAT-TOON HYBRID"`, `"100% FLAT CLONE"`), `"GrabityMan"` watermarks, or debug pills on any official video (only use story-native HUDs like a clock/countdown when the story itself calls for it).
 - **Visual & Audio Proof Always:** Never deliver without inspecting `contact-sheet.jpg`, decoded 4×4 QA sheet, opening voice WAV, and thumbnail PNG via `read_file`.
