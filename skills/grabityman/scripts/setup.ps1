@@ -1,15 +1,25 @@
 ﻿<#
 .SYNOPSIS
-  GrabityMan One-Command Studio Setup (Windows).
+  GrabityMan One-Command Studio Setup (Windows — PowerShell 5.1+ & 7+).
   Installs official open-source runtime components locally in ~/.grabityman
-  and registers the GrabityMan skill globally for Antigravity.
+  and registers GrabityMan as an auto-activating Antigravity Plugin + Skill
+  (globally across all projects OR locally inside a chosen folder).
 
 .PARAMETER Tier
   "lite" (~1.5 GB, CPU-friendly for any laptop) or "full" (~10 GB, NVIDIA GPU 6GB+ VRAM).
+
+.PARAMETER Scope
+  "global" (default — auto-activates everywhere in Antigravity) or "local" (auto-activates inside TargetDir).
+
+.PARAMETER TargetDir
+  Workspace directory when -Scope local is chosen (defaults to current directory).
 #>
 param(
     [ValidateSet("lite", "full")]
     [string]$Tier = "lite",
+    [ValidateSet("global", "local")]
+    [string]$Scope = "global",
+    [string]$TargetDir = (Get-Location).Path,
     [string]$HomeDir = (Join-Path $HOME ".grabityman"),
     [switch]$SkipGlobalSkillInstall
 )
@@ -19,11 +29,37 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillRoot = Split-Path -Parent $ScriptDir
 $RepoRoot  = Split-Path -Parent (Split-Path -Parent $SkillRoot)
 
+function Copy-DirectorySafe([string]$Source, [string]$Dest) {
+    $srcResolved = (Resolve-Path -Path $Source).Path
+    $dstResolved = if (Test-Path $Dest) { (Resolve-Path -Path $Dest).Path } else { "" }
+    if ($srcResolved -ne $dstResolved) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Dest) | Out-Null
+        if (Test-Path $Dest) { Remove-Item -Recurse -Force $Dest }
+        Copy-Item -Path $Source -Destination $Dest -Recurse -Force
+    }
+}
+
+function Install-GrabityPlugin([string]$PluginDest) {
+    New-Item -ItemType Directory -Force -Path $PluginDest | Out-Null
+    $manifestSrc = Join-Path $RepoRoot "plugin.json"
+    $rulesSrc    = Join-Path $RepoRoot "rules"
+    if (Test-Path $manifestSrc) {
+        Copy-Item -Path $manifestSrc -Destination (Join-Path $PluginDest "plugin.json") -Force
+    } else {
+        '{"name":"grabityman"}' | Set-Content -Path (Join-Path $PluginDest "plugin.json") -Encoding UTF8
+    }
+    if (Test-Path $rulesSrc) {
+        Copy-DirectorySafe -Source $rulesSrc -Dest (Join-Path $PluginDest "rules")
+    }
+    Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $PluginDest "skills\grabityman")
+}
+
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "   GRABITYMAN ANIMATION STUDIO — LOCAL SETUP ($($Tier.ToUpper()))" -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "Runtime folder : $HomeDir"
+Write-Host "Install scope  : $($Scope.ToUpper()) (automatic zero-mention activation)"
 Write-Host "Safety notice  : 100% official open-source software, runs offline."
 Write-Host ""
 
@@ -92,7 +128,6 @@ function Install-PyPkgs([string[]]$Pkgs) {
 Write-Host "[4/5] Installing voice & audio studio packages ($Tier tier)..." -ForegroundColor Green
 Install-PyPkgs @("soundfile", "scipy", "numpy", "kokoro-onnx")
 
-# Download lightweight Kokoro ONNX weights (used in Lite mode AND as CPU fallback in Full mode)
 $kokoroDir = Join-Path $HomeDir "models\kokoro"
 New-Item -ItemType Directory -Force -Path $kokoroDir | Out-Null
 $kokoroModel = Join-Path $kokoroDir "kokoro-v1.0.onnx"
@@ -118,27 +153,30 @@ if ($Tier -eq "full") {
     & $venvPy -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice', local_dir=r'$qwenDir')"
 }
 
-# 5. Register GrabityMan skill globally for Antigravity
+# 5. Register GrabityMan as an Auto-Activating Plugin + Skill (Global OR Local Directory)
 if (-not $SkipGlobalSkillInstall) {
-    Write-Host "[5/5] Registering GrabityMan skill globally for Antigravity..." -ForegroundColor Green
-    $targets = @(
-        (Join-Path $HOME ".gemini\config\skills\grabityman"),
-        (Join-Path $HOME ".agents\skills\grabityman")
-    )
-    foreach ($dst in $targets) {
-        $srcResolved = (Resolve-Path -Path $SkillRoot).Path
-        $dstResolved = if (Test-Path $dst) { (Resolve-Path -Path $dst).Path } else { "" }
-        if ($srcResolved -ne $dstResolved) {
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
-            if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
-            Copy-Item -Path $SkillRoot -Destination $dst -Recurse -Force
+    if ($Scope -eq "local") {
+        Write-Host "[5/5] Installing GrabityMan locally with auto-activation into $TargetDir ..." -ForegroundColor Green
+        Install-GrabityPlugin -PluginDest (Join-Path $TargetDir ".agents\plugins\grabityman")
+        Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $TargetDir ".agents\skills\grabityman")
+        $agentsRuleSrc = Join-Path $RepoRoot "rules\AGENTS.md"
+        if (Test-Path $agentsRuleSrc) {
+            $localRulesDir = Join-Path $TargetDir ".agents\rules"
+            New-Item -ItemType Directory -Force -Path $localRulesDir | Out-Null
+            Copy-Item -Path $agentsRuleSrc -Destination (Join-Path $localRulesDir "grabityman.md") -Force
         }
+    } else {
+        Write-Host "[5/5] Installing GrabityMan globally with automatic zero-mention activation..." -ForegroundColor Green
+        Install-GrabityPlugin -PluginDest (Join-Path $HOME ".gemini\config\plugins\grabityman")
+        Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $HOME ".gemini\config\skills\grabityman")
+        Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $HOME ".agents\skills\grabityman")
     }
 }
 
 # Save config & verify
 $cfg = @{
     tier = $Tier
+    scope = $Scope
     home = $HomeDir
     installed_at = (Get-Date).ToString("o")
 } | ConvertTo-Json -Depth 3
@@ -148,4 +186,4 @@ Write-Host ""
 Write-Host "Running environment health verification..." -ForegroundColor Cyan
 & $venvPy (Join-Path $SkillRoot "scripts\verify_env.py") --home $HomeDir
 Write-Host ""
-Write-Host "GrabityMan setup complete! You're ready to create 2D, 2.5D, 3D & Stickman videos." -ForegroundColor Green
+Write-Host "GrabityMan setup complete! Just ask for any video story naturally — GrabityMan activates automatically." -ForegroundColor Green

@@ -26,16 +26,24 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 <br />
 
-## Try a Prompt After Setup
+## Just Ask Naturally — Activates Automatically
 
-- **9:16 Minimalist Mystery Short:** *"Using GrabityMan, make a 50-second 9:16 2.5D mystery short with a rim-lit crimson hoodie shadow hero who discovers a glowing locked door in an empty school hallway — include full SFX and a minimalist vertical cover."*
-- **9:16 Chibi Storytime Comedy:** *"Using GrabityMan, create a 45-second 9:16 hand-inked chibi flat-cap storyteller video about being late to class while chaos unfolds outside — snappy cuts, smug reactions, and a comedic contrast cover."*
-- **16:9 Split-World Animated Episode:** *"Using GrabityMan, plan and direct a 5-minute 16:9 3D animated-film mystery featuring a soft-lit orange hoodie hero and a shadow fedora detective across two colliding worlds — plus a 1280×720 thumbnail."*
-- **16:9 Classic Stickman Explainer:** *"Using GrabityMan, animate a 2-minute 16:9 2D classic stickman explainer about how gravity bends light — clean camera zooms, visual gags, and broadcast audio."*
+Once installed (globally or inside a project folder), **you never need to type "use GrabityMan" or call the skill manually**. Just ask Antigravity to make any video story and GrabityMan takes over automatically:
+
+- **Short-Form Story (9:16):** *"Make me a 50-second vertical video story about a student whose shadow walks away during an exam — crimson hoodie shadow hero, fast cuts, full SFX, and a viral cover."*
+- **Chibi Storytime Comedy (9:16):** *"Animate a funny 45-second hand-inked chibi flat-cap video about being late to class while chaos unfolds outside."*
+- **Long-Form Mystery Episode (16:9):** *"Create a 5-minute 3D animated-film mystery featuring an orange hoodie hero and a fedora shadow detective across two colliding worlds — plus a YouTube thumbnail."*
+- **Classic Stickman Explainer (16:9):** *"Make a 2-minute 2D stickman video explaining how gravity bends light for my class presentation."*
 
 <br />
 
 ## Quick FAQ
+
+<details>
+<summary><strong>Do I have to mention "GrabityMan" every time I want a video?</strong></summary>
+<br />
+No! GrabityMan registers an automatic routing rule during setup (globally across all workspaces, or inside a single folder if you prefer local install). Whenever you ask for any animated video, video story, short, Reel, TikTok, YouTube episode, or video thumbnail, it activates automatically — while staying completely out of the way for normal coding or schoolwork.
+</details>
 
 <details>
 <summary><strong>Does it work on a regular laptop without a gaming GPU?</strong></summary>

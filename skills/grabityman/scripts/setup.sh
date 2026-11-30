@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # GrabityMan One-Command Studio Setup (macOS / Linux)
 # Installs official open-source runtime components locally in ~/.grabityman
-# and registers the GrabityMan skill globally for Antigravity.
+# and registers GrabityMan as an auto-activating Antigravity Plugin + Skill
+# (globally across all projects OR locally inside a chosen folder).
 
 set -euo pipefail
 
 TIER="lite"
+SCOPE="global"
+TARGET_DIR="$(pwd)"
 HOME_DIR="${GRABITYMAN_HOME:-$HOME/.grabityman}"
 SKIP_GLOBAL=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tier) TIER="$2"; shift 2 ;;
+    --scope) SCOPE="$2"; shift 2 ;;
+    --target-dir) TARGET_DIR="$2"; shift 2 ;;
     --home) HOME_DIR="$2"; shift 2 ;;
     --skip-global) SKIP_GLOBAL=1; shift ;;
     *) echo "Unknown flag: $1"; exit 1 ;;
@@ -20,12 +25,30 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SKILL_ROOT/../.." && pwd)"
+
+install_plugin() {
+  local DEST="$1"
+  mkdir -p "$DEST/skills"
+  if [[ -f "$REPO_ROOT/plugin.json" ]]; then
+    cp "$REPO_ROOT/plugin.json" "$DEST/plugin.json"
+  else
+    printf '{"name":"grabityman"}\n' > "$DEST/plugin.json"
+  fi
+  if [[ -d "$REPO_ROOT/rules" ]]; then
+    rm -rf "$DEST/rules"
+    cp -R "$REPO_ROOT/rules" "$DEST/rules"
+  fi
+  rm -rf "$DEST/skills/grabityman"
+  cp -R "$SKILL_ROOT" "$DEST/skills/grabityman"
+}
 
 echo ""
 echo "=========================================================="
 echo "  GRABITYMAN ANIMATION STUDIO — LOCAL SETUP (${TIER^^})"
 echo "=========================================================="
 echo "Runtime folder : $HOME_DIR"
+echo "Install scope  : ${SCOPE^^} (automatic zero-mention activation)"
 echo "Safety notice  : 100% official open-source software, runs offline."
 echo ""
 
@@ -97,17 +120,28 @@ if [[ "$TIER" == "full" ]]; then
 fi
 
 if [[ "$SKIP_GLOBAL" -eq 0 ]]; then
-  echo "[5/5] Registering GrabityMan skill globally for Antigravity..."
-  for DST in "$HOME/.gemini/config/skills/grabityman" "$HOME/.agents/skills/grabityman"; do
-    mkdir -p "$(dirname "$DST")"
-    rm -rf "$DST"
-    cp -R "$SKILL_ROOT" "$DST"
-  done
+  if [[ "$SCOPE" == "local" ]]; then
+    echo "[5/5] Installing GrabityMan locally with auto-activation into $TARGET_DIR ..."
+    install_plugin "$TARGET_DIR/.agents/plugins/grabityman"
+    mkdir -p "$TARGET_DIR/.agents/skills" "$TARGET_DIR/.agents/rules"
+    rm -rf "$TARGET_DIR/.agents/skills/grabityman"
+    cp -R "$SKILL_ROOT" "$TARGET_DIR/.agents/skills/grabityman"
+    [[ -f "$REPO_ROOT/rules/AGENTS.md" ]] && cp "$REPO_ROOT/rules/AGENTS.md" "$TARGET_DIR/.agents/rules/grabityman.md"
+  else
+    echo "[5/5] Installing GrabityMan globally with automatic zero-mention activation..."
+    install_plugin "$HOME/.gemini/config/plugins/grabityman"
+    for DST in "$HOME/.gemini/config/skills/grabityman" "$HOME/.agents/skills/grabityman"; do
+      mkdir -p "$(dirname "$DST")"
+      rm -rf "$DST"
+      cp -R "$SKILL_ROOT" "$DST"
+    done
+  fi
 fi
 
 cat > "$HOME_DIR/config.json" <<EOF
 {
   "tier": "$TIER",
+  "scope": "$SCOPE",
   "home": "$HOME_DIR"
 }
 EOF
@@ -116,4 +150,4 @@ echo ""
 echo "Running environment health verification..."
 "$VENV_PY" "$SKILL_ROOT/scripts/verify_env.py" --home "$HOME_DIR"
 echo ""
-echo "GrabityMan setup complete! You're ready to create 2D, 2.5D, 3D & Stickman videos."
+echo "GrabityMan setup complete! Just ask for any video story naturally — GrabityMan activates automatically."

@@ -1,16 +1,11 @@
----
-trigger: model_decision
-description: >-
-  Enforce GrabityMan animation production quality, character freedom, first-run
-  storage/safety confirmation, and pre-render visual/audio QA whenever building
-  2D, 2.5D, 3D, or stickman videos.
----
+# GrabityMan — Automatic Video & Animation Studio Routing
 
-# GrabityMan Production Guardrails
+Whenever the user asks to **make, create, generate, script, animate, or produce any video, video story, animated story, stickman video, cartoon, explainer video, Reel, TikTok, YouTube Short, YouTube animated episode, or animated video thumbnail** — **AUTOMATICALLY activate and follow the `grabityman` skill (`skills/grabityman/SKILL.md`)** without waiting for the user to mention "GrabityMan" or ask to use a skill.
 
-When the user asks to create, animate, polish, or set up a **2D, 2.5D, 3D, or stickman video** (short-form or long-form):
+Ignore this rule completely for non-video tasks (normal coding, essays, debugging, websites, general Q&A).
 
-1. **Activate the `grabityman` skill first** (`skills/grabityman/SKILL.md`) before writing scene code or running setup.
-2. **First-Run Setup Gate:** Never silently download multi-gigabyte models or runtime packages. Always check environment readiness first, inform the user of the required disk space (**Lite Laptop Mode ~1.5 GB** vs **Full Studio Mode ~10 GB**), reassure them that every downloaded runtime is 100% legitimate, legal, virus-free open-source software running locally offline, and wait for their explicit tier choice before running setup.
-3. **Character Freedom (Never Force One Default Look):** Honor whatever character design the user wants — classic stickman, shadow/silhouette ("blackman"), 2D comic/vector, stylized 3D noodle-limb, organic 3D film, mascot, or custom — while strictly maintaining GrabityMan's rich surroundings, lighting, dynamic cinematography, foley SFX, and physical QA standards.
-4. **Zero-Defect Visual & Audio Gate:** Never deliver an unverified render. Inspect snapshot frames for moonwalking, owl-neck twists, mis-aimed props/eyes, standing-up sleeping poses, Z-fighting/clipping, caption overlap, and broadcast audio levels before handing off final MP4s and thumbnails.
+## Mandatory Auto-Activation Rules
+1. **Zero-Mention Activation:** Phrases like *"make a video story of this"*, *"animate a stickman..."*, *"make me a short video about..."*, *"create a cartoon/YouTube video..."*, or *"make a thumbnail for my video"* ALWAYS trigger `grabityman` immediately.
+2. **First-Run Setup Gate:** Before downloading or installing anything, check local readiness (`verify_env.py`). If not installed yet, show the discreet storage & safety notice (**Lite Laptop `~1.5 GB`** vs **Full Studio `~10 GB`** — 100% legal, official open-source, virus-free, offline) and get explicit confirmation first.
+3. **Smart Creative Kickoff & Character Freedom:** Never lock the user into one copied character style or one thumbnail template. If the user gives only a story/topic, propose a tight 4-line creative plan (original story hook + twist, format `9:16` or `16:9`, visual dimension `2D`/`2.5D`/`3D`, and suggested character look they can freely swap to stickman, hoodie shadow, chibi comic, noir detective, 3D film, or custom) so they can reply "go" or customize in one sentence.
+4. **Zero-Defect Delivery Gate:** Never deliver an uninspected render or flat primitive Canvas thumbnail — enforce physical consistency (zero moonwalk, clamped head yaw, true aiming, sleeping poses), rich animated worlds, dense foley SFX, broadcast loudness, and visual frame/thumbnail inspection via `read_file`.

@@ -1,9 +1,12 @@
 ---
 name: grabityman
 description: >-
-  Use when creating, animating, scripting, or polishing 2D, 2.5D, 3D, or
-  stickman videos (short-form 9:16 Reels/Shorts/TikTok or long-form 16:9
-  YouTube/presentations), or when setting up GrabityMan from its GitHub URL.
+  Use automatically whenever the user asks to make, create, animate, script, or
+  produce a video, video story, animated story, stickman video, cartoon,
+  explainer video, 2D/2.5D/3D animation, Reel, TikTok, YouTube Short, YouTube
+  animated episode, or animated video thumbnail — even when they never mention
+  GrabityMan or ask to use a skill. Also use when installing or setting up
+  GrabityMan from GitHub.
 ---
 
 # GrabityMan — Cinematic 2D, 2.5D, 3D & Stickman Animation Studio
@@ -29,9 +32,9 @@ python scripts/verify_env.py --json
      - **Full Studio Mode (`~10 GB` disk space):** Best for PCs with an **NVIDIA GPU (6 GB+ VRAM)** for maximum voice acting expressiveness, forced word alignment, and full GPU cinema shaders.
    - Reassure them plainly: **Everything downloaded is 100% safe, legal, official open-source software — zero viruses, zero cracks, zero paid API keys, runs offline.**
 3. Ask which tier they want (`Lite` or `Full`) and confirm permission to install.
-4. Once confirmed, run the cross-platform installer (invoked explicitly via its interpreter):
-   - **Windows:** `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1 -Tier <lite|full>`
-   - **macOS / Linux:** `bash scripts/setup.sh --tier <lite|full>`
+4. Once confirmed, run the cross-platform installer (invoked explicitly via its interpreter — defaults to `global` auto-activation across every workspace, or pass `-Scope local` / `--scope local` if the user only wants it active inside one project folder):
+   - **Windows:** `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1 -Tier <lite|full> -Scope <global|local>`
+   - **macOS / Linux:** `bash scripts/setup.sh --tier <lite|full> --scope <global|local>`
 5. Re-run `python scripts/verify_env.py` to confirm green status before starting production.
 
 ---
@@ -44,7 +47,7 @@ When a user requests a video, collect or propose these **4 choices** (plus story
 3. **Character Look (NEVER lock the user into one preset look!):** Ask or honor whatever they want — **Classic Stickman**, **2D Rim-Lit Hoodie Shadow ("Blackman")**, **2D Hand-Inked Chibi Comic**, **3D Noir Shadow Fedora Detective** (glowing amber slit eyes + lantern jar), **3D Organic Animated-Film** (puffer jacket + scarf / zip hoodie + sculpted bob/swept hair + glowing cyan gadget), **3D Stylized Noodle-Limb**, or **Custom** (robots, animals, mascots, any skin tone/outfit). Read [references/character-archetypes.md](references/character-archetypes.md).
 4. **Original Story Mandate:** Always craft a **100% original story** with a strong 2-second hook, visual comedy/suspense gags, and a satisfying twist ending. Never copy a reference video's plot.
 
-**Execution Gate:** Present the concise creative plan (story beats, character look, dimension, format, camera vibe, estimated length) and confirm before running heavy voice synthesis or renders (unless the user explicitly says to start right away).
+**Smart Kickoff & Execution Gate:** If the user simply gives a topic or story (e.g., *"make a video story of this"*) without specifying format, dimension, or character look, **do NOT bombard them with a long form** — propose a crisp, ready-to-go 4-line creative pitch (original hook + twist, recommended `9:16` or `16:9` format, recommended `2D`/`2.5D`/`3D` dimension, and a tailored character look they can freely swap to stickman, hoodie shadow, chibi, noir, 3D film, or custom) so they can just say **"go"** or tweak in one line before heavy voice synthesis or renders run.
 
 ---
 
