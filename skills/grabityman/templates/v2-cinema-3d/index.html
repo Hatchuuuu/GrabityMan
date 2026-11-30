@@ -86,9 +86,9 @@
       hero.updateFace({ expr: t > 4.5 ? "shocked" : "worried", viseme: "B", blink: sampleBlink(t), blush: true, sweat: t > 4.5 });
       hero.poseIdle(t);
       if (t < 4.5) {
-        camDroneSweep(camera, [0, 1.35, 0.2], t / 4.5, FORMAT === "9:16" ? 4.9 : 3.9);
+        camDroneSweep(camera, [[-1.6, 1.9, 5.2], [0, 1.45, FORMAT === "9:16" ? 4.8 : 3.8]], [[0, 1.3, 0.2], [0, 1.35, 0.2]], t / 4.5, 48, 42);
       } else {
-        camDollyZoom(camera, [0, 1.38, 0.2], Math.min(1, (t - 4.5) / 3.5), 4.0, 2.6);
+        camDollyZoom(camera, [0, 1.45, FORMAT === "9:16" ? 4.8 : 3.8], [0, 1.38, 2.7], [0, 1.38, 0.2], Math.min(1, (t - 4.5) / 3.5), 42, 32);
       }
       renderer.render(scene, camera);
       ui.setHudBadge("COUNTDOWN ACTIVE", "11:17 PM • PLATFORM ZERO", 1.0, t > 4.5);
