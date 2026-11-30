@@ -99,10 +99,10 @@ Read ONLY the reference playbooks needed for the active phase:
   python scripts/qa_gate.py --video output/final_video.mp4 --format <9:16|16:9>
   ```
 
-### Phase 6 — Impeccable Design Polish, Multi-Style Viral Thumbnails & Delivery Pack
+### Phase 6 — Impeccable Design Polish, Cinematic Multi-Style Thumbnails & Delivery Pack
 - Read [references/design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md).
-- Apply the **Impeccable craft floor** (and run `impeccable detect` if installed -> `0 anti-patterns found`).
-- Design a **hook-first, story-matched thumbnail** (`1080×1920` for Short-Form, `1280×720` for Long-Form) choosing from multiple high-CTR visual styles (split-world contrast, minimalist mystery, comedic background chaos, macro clue, versus face-off, or editorial poster — **never** reusing one rigid template!). Visually verify zero typos/overlap via `read_file`, and deliver the final MP4 + thumbnails + caption/credits pack cleanly.
+- Apply the **Impeccable craft floor** to all captions/HUD overlays (and run `impeccable detect` if installed -> `0 anti-patterns found`).
+- **MANDATORY Cinematic Thumbnail Generation:** Generate viral Short-Form (`9:16`, `1080×1920`) or Long-Form (`16:9`, `1280×720`) thumbnails via **`image-generator`** in **painted-3D movie-poster quality** (rich textures, dramatic warm-vs-cool rim lighting, f/1.8 bokeh depth, expressive faces, concise 0–5 word high-contrast title) — NEVER flat primitive Canvas drawings or raw viewport dumps, and NEVER locked into one single template (pick from the 8+ high-CTR archetypes in `design-craft-and-thumbnails.md`). Visually inspect every thumbnail via `read_file` for zero typos and exact character continuity before delivery.
 
 ---
 

@@ -18,14 +18,6 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 <br />
 
-## Sample Thumbnails (Short-Form & Long-Form)
-
-<div align="center">
-  <img src="./assets/gm-thumbnails-v2.png" alt="GrabityMan Multi-Style Sample Thumbnails — 9:16 Short-Form and 16:9 Long-Form" width="100%" />
-</div>
-
-<br />
-
 ## Any Cast. Any Dimension.
 
 <div align="center">

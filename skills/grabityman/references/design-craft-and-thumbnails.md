@@ -1,49 +1,62 @@
-# GrabityMan — Design Craft Floor (Impeccable) & Multi-Style Viral Thumbnails
+# GrabityMan — Design Craft Floor (Impeccable) & High-CTR Multi-Style Thumbnails
 
-Great animation loses clicks and retention if its captions, title cards, HUD elements, or thumbnails look like generic AI templates — or if every video repeats the same stale thumbnail layout. GrabityMan embeds the **Impeccable visual craft floor** and a **Hook-First, Multi-Style Thumbnail System** so every cover matches its exact story and stops the scroll.
-
----
-
-## 1. Impeccable Craft Floor for Overlays, Captions & Title Cards
-
-- **If the `impeccable` skill/CLI is available** (checked via `scripts/verify_env.py`), run `impeccable detect` (or invoke the `impeccable` craft audit) on overlay/thumbnail HTML and confirm **`0 anti-patterns found`** before exporting.
-- **Always enforce these craft floor rules directly:**
-  1. **Contrast Discipline:** Body/subtitle text `>= 4.5:1`, large display headlines `>= 3:1`. Never place text over bright highlights without dark scrim/contrast separation or clean stroke.
-  2. **Zero AI-Slop Surface Habits:**
-     - **No gradient text** on headlines or captions — build hierarchy via bold scale, weight, and solid contrast.
-     - **No nested rounded cards-inside-cards**, rainbow number badges, or one-sided accent bars on rounded boxes.
-     - **No generic eyebrow/kicker spam** above headlines unless it carries real narrative info.
-     - **No hard block shadows (`4px 4px 0`)** unless the video's committed visual world is explicitly comic/neobrutalist.
-  3. **Typography & Safe Zones:**
-     - Self-host strong display fonts matched to the video's genre (`Bahnschrift`, `Outfit`, `Montserrat`, `Bebas Neue`, `Anton`, `Bangers`).
-     - Use `font-variant-numeric: tabular-nums` on every timer, clock, or counter so digits never jitter sideways.
-     - Keep `9:16` captions positioned safely above platform buttons (`bottom: 320–360px`, rolling 4–6 words) and `16:9` captions cleanly anchored at `bottom: 42–56px` clear of lower character faces.
+> **NON-NEGOTIABLE QUALITY MANDATE:** Never deliver flat primitive HTML Canvas cartoons or raw unstyled WebGL screenshots as video thumbnails! Every GrabityMan Short-Form (`9:16`) and Long-Form (`16:9`) thumbnail MUST be generated in **ultra-polished, cinematic illustrated-3D / painted movie-poster quality** using Antigravity's **`image-generator`** subagent (grounded in the episode's exact character design), with **100% original art direction matched to the story** — never locked into a single repetitive template.
 
 ---
 
-## 2. Hook-First, Multi-Style Thumbnail Philosophy (NEVER Lock Into One Template!)
+## 1. The Multi-Style High-CTR Thumbnail Arsenal (8 Proven Archetypes — Pick What Hooks Best!)
 
-> **Core Rule:** Thumbnails are **NEVER restricted to a single rigid template**. Choose whatever visual layout, mood, composition, and typography creates the strongest **curiosity gap, emotional contrast, and 0.5-second readability** for THAT specific video!
+Choose whichever layout, mood, lighting, and visual contrast creates the strongest **0.5-second curiosity gap** for the video — or invent a fresh hybrid:
 
-### Pick From 6+ Distinct High-CTR Thumbnail Archetypes (or Invent a Fresh One!)
-
-| Archetype | Visual Hook Mechanism | Best Genres |
-|---|---|---|
-| **1. Dramatic Split-World / Contrast** | Stark diagonal or vertical contrast (`Normal vs Weird`, `Day 1 vs Day 100`, `Expectation vs Reality`, `Calm vs Chaos`) | Mysteries, sci-fi, experiments, comedy twists |
-| **2. Minimalist Mystery & Negative Space** | Giant atmospheric environment + single glowing focal door/object + tiny silhouette character + 1–3 punchy words | Thrillers, suspense, noir detective, horror-lite |
-| **3. Comedic Background Chaos** | Calm/smug foreground character sipping coffee or smiling completely oblivious to massive disaster/absurdity unfolding behind them | Storytime, comedy skits, chibi narratives |
-| **4. Macro Clue / Impossible Object** | Oversized intriguing object or visual anomaly filling 60% of the frame with a subtle character reaction | Explainers, mysteries, tech/science topics |
-| **5. Versus / Face-Off Energy** | Two opposing characters locked in high-contrast rim-lit confrontation with dynamic diagonal framing | Action stickman, rivalries, debate/story battles |
-| **6. Editorial Magazine / Poster Cover** | Clean cinema poster typography, curated 2–3 color palette, soft depth-of-field lighting, zero cluttered stickers | Animated short films, class showcases, documentaries |
+| # | Archetype | Visual Hook & Lighting Signature | Best For |
+|---|---|---|---|
+| **1** | **Rainy Mystery & Clue Reveal** | Warm-amber vs cool-cyan rim light, volumetric rain/mist, oversized shocked foreground close-up, blurred reacting ally midground, dramatic glowing doorway/silhouette in background | Suspense, urban mysteries, paranormal thrillers |
+| **2** | **Power-Pose Boss / Royal Smug** | Rich warm-gold key light (throne/desk/spotlight) vs deep royal-blue depth backdrop, confident chin-rest grin, plush velvet/metallic textures, bold curiosity twist | Comedy drama, historical twists, villain/boss stories |
+| **3** | **Glowing Portal / Forbidden Door** | Deep obsidian shadows cut by a blazing volumetric shaft of warm gold or cyan light from a cracked door/vault, silhouette or hoodie hero peeking with wide eyes | Short-form hooks, creepy-cool mysteries, cliffhangers |
+| **4** | **Calm Foreground vs Chaotic Backdrop** | Smug deadpan foreground character sipping coffee/smiling completely unbothered while explosive cinematic chaos (meteor, fire, flying papers, panicked crowd) erupts behind glass | Storytime comedy, chibi skits, relatable school humor |
+| **5** | **Versus / Rival Face-Off** | High-energy diagonal warm-gold vs electric-cyan clash, two opposing characters/stickmen mid-action or locked in intense glare, dynamic motion sparks & rim glow | Action stickman fights, rivalries, plot-twist showdowns |
+| **6** | **Macro Impossible Object** | Oversized hyper-detailed glowing/impossible prop filling half the frame with realistic reflections, paired with a tiny or side-peeking stunned character | Tech/science explainers, mind-bending twists |
+| **7** | **Before → After / Split-World** | Dramatic glowing diagonal or vertical rift contrasting two opposite worlds (`Ordinary Sunlit` vs `Shadow Dimension`, `Day 1` vs `Day 100`) | Sci-fi, time loops, challenges, transformations |
+| **8** | **Clean Editorial Movie Poster** | Curated 2–3 color cinema palette, soft f/1.8 bokeh, dramatic negative space, bold minimal 1–3 word title — zero cluttered stickers | Animated short films, showcase projects, documentaries |
 
 ---
 
-## 3. Universal High-CTR Rules (Apply to ANY Thumbnail Style You Choose)
+## 2. How to Prompt `image-generator` for Viral Painted-3D Thumbnail Quality
 
-Regardless of which design style you pick for **Short-Form (`9:16`, `1080×1920`)** or **Long-Form (`16:9`, `1280×720`)**:
+Every thumbnail prompt passed to `image-generator` MUST specify ALL **6 Cinematic Craft Pillars** (this is what separates viral 10M-view thumbnails from cheap flat graphics):
 
-1. **Instant 0.5-Second Curiosity Gap:** The viewer should look at the image + 1–5 bold words and immediately ask *"Wait — why is THAT happening?!"*
-2. **Squint Test (Mobile Readability):** Shrink the mental frame to 200px wide. There must be **at most 2–3 clear visual focal elements** (never crowded tiny text or cluttered stickers) and bold figure-ground contrast (rim light, shadow separation, or complementary color pop).
-3. **Typography Discipline:** Keep headline copy ultra-short (**`0–5 words`** — sometimes pure visual storytelling needs just 2 words or even zero text!), razor-sharp contrast, zero overlap with character eyes/faces, and zero typos.
-4. **Character Continuity:** Match the exact character archetype and look used in the video (stickman, rim-lit hoodie shadow, hand-inked chibi, noir fedora, soft 3D film, or custom).
-5. **Mandatory Visual QA:** Always inspect every exported thumbnail PNG via `read_file` to confirm zero spelling mistakes, zero face/text overlap, strong contrast, and genuine scroll-stopping pull.
+1. **Tactile Render Craft:** Explicitly direct *"cinematic illustrated-3D Pixar-meets-comic rendering, realistic sculpted fabric folds, individual stylized hair strands, soft satin skin sheen, crisp inked expressive eyes with bright glossy catchlights, rich textured surfaces (wet asphalt, velvet, brushed gold, weathered paper)"*.
+2. **Dramatic Complementary Rim Lighting:** Always pair two opposing cinema light temperatures — e.g., **warm golden-amber key/rim** vs **cool steel-cyan or deep cobalt shadow fill** — so characters pop off the background instantaneously even at tiny mobile size.
+3. **True 3-Plane Depth of Field (`f/1.8` Cinema Bokeh):** Separate Foreground (oversized razor-sharp hero / signature prop), Midground (secondary reaction or action slightly softened), and Background (atmospheric mist, glowing practical lights, rain/sparks, silhouette hook).
+4. **Exaggerated Instant Emotion:** Huge unmistakable facial reads (shocked wide eyes, smug asymmetrical side-eye, terrified sweat drops, mischievous grin, or piercing glowing amber slit eyes on shadow characters) — readable in **0.3 seconds** on a phone screen.
+5. **Punchy, Zero-Clutter Typography (`0–5 words` max):**
+   - High-contrast 1–2 line stacked heavy display headline in dedicated negative space (e.g., stark white Line 1 + electric yellow `#FDE047` Line 2 with thick dark outline & soft drop shadow, or clean stark editorial title).
+   - **Never** overlap text across character faces, eyes, or key clue details.
+   - Specify exact spelling in quotes and **always inspect via `read_file` afterwards** to confirm zero AI typos!
+6. **Character Continuity:** Describe the exact character archetype from the video (classic stickman, rim-lit crimson hoodie shadow, hand-inked flat-cap chibi, 3D noir fedora detective, 3D organic puffer/hoodie hero, or custom) so viewers recognize the cast instantly.
+
+### Aspect Ratios & Export Specs
+- **Short-Form (`9:16` Vertical — TikTok / Reels / YouTube Shorts):** Generate at `9:16` (`1080×1920`), keeping the main headline in the upper third, expressive character faces centered cleanly below the headline, and lower 20% clear of social UI buttons.
+- **Long-Form (`16:9` Widescreen — YouTube):** Generate at `16:9`, export verified `1280×720` PNG (resize cleanly with Lanczos if needed), and verify readability shrunk down to mobile feed size.
+
+---
+
+## 3. Impeccable Craft Floor for Video Overlays, Captions & Title Cards
+
+For in-video HTML/CSS overlays (`captions_hud.js`, Act cards, countdown timers, end cards):
+- **If the `impeccable` skill/CLI is installed**, run `impeccable detect` and verify **`0 anti-patterns found`**.
+- **Enforce directly:**
+  - Contrast `>= 4.5:1` for captions/body, `>= 3:1` for large titles.
+  - **No** gradient text, **no** nested cards-inside-cards, **no** rainbow number tiles, **no** one-sided accent bars on rounded boxes, **no** unmotivated eyebrows/kickers.
+  - Self-host strong display fonts (`Bahnschrift`, `Outfit`, `Montserrat`, `Bebas Neue`, `Anton`) and use `font-variant-numeric: tabular-nums` on every countdown/score HUD.
+  - Keep `9:16` captions at `bottom: 320–360px` (rolling 4–6 words) and `16:9` captions at `bottom: 42–56px` cleanly clear of faces.
+
+---
+
+## 4. Mandatory Pre-Delivery Visual QA Gate
+Open EVERY generated thumbnail PNG with `read_file` and verify:
+- [ ] **Scroll-stopping painted-3D / cinema-poster quality** (NOT flat primitive vector shapes or raw viewport capture)
+- [ ] **0.5-second curiosity hook** — emotion + focal prop + short title immediately spark intrigue
+- [ ] **Zero spelling errors / garbled AI text**
+- [ ] **Zero text overlapping faces or eyes**
+- [ ] **Exact character continuity** with the animated video
