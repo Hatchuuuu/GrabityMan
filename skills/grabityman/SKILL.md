@@ -52,7 +52,8 @@ When a user requests a video, collect or propose these **4 choices** (plus story
 1. **Format:** **Short-Form (`9:16`, `1080×1920`, 30–90s)** OR **Long-Form (`16:9`, `1920×1080`, 3–12 min)**.
 2. **Dimension / Visual Style:** **2D Vector/Stickman**, **2.5D Parallax Diorama**, **3D Illustrated Ink-Outlined**, OR **3D Organic Animated-Film**.
 3. **Character Look (NEVER lock the user into one preset look!):** Ask or honor whatever they want — **Classic Stickman**, **2D Rim-Lit Hoodie Shadow ("Blackman")**, **2D Hand-Inked Chibi Comic**, **3D Noir Shadow Fedora Detective** (glowing amber slit eyes + lantern jar), **3D Organic Animated-Film** (puffer jacket + scarf / zip hoodie + sculpted bob/swept hair + glowing cyan gadget), **3D Stylized Noodle-Limb**, or **Custom** (robots, animals, mascots, any skin tone/outfit). Read [references/character-archetypes.md](references/character-archetypes.md).
-4. **Original Story Mandate:** Always craft a **100% original story** with a strong 2-second hook, visual comedy/suspense gags, and a satisfying twist ending. Never copy a reference video's plot.
+4. **Reference Fidelity (HIGHEST PRIORITY):** If the user sends a reference image, character sheet, or video/Shorts link, FIRST read [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md) and match that exact look (flat 2D stays flat — never upgrade it to chibi/3D/glossy). Use `archetype: "flat_toon"` for flat references and verify a snapshot side-by-side with the reference.
+5. **Original Story Mandate:** Always craft a **100% original story** with a strong 2-second hook, visual comedy/suspense gags, and a satisfying twist ending. Never copy a reference video's plot.
 
 **Smart Kickoff & Execution Gate:** If the user simply gives a topic or story (e.g., *"make a video story of this"*) without specifying format, dimension, or character look, **do NOT bombard them with a long form** — propose a crisp, ready-to-go 4-line creative pitch (original hook + twist, recommended `9:16` or `16:9` format, recommended `2D`/`2.5D`/`3D` dimension, and a tailored character look they can freely swap to stickman, hoodie shadow, chibi, noir, 3D film, or custom) so they can just say **"go"** or tweak in one line before heavy voice synthesis or renders run.
 
@@ -65,6 +66,7 @@ Read ONLY the reference playbooks needed for the active phase:
 | Topic | Reference Playbook | Bundled Starter / Tool |
 |---|---|---|
 | **6 Character Archetypes & Physical QA** | [references/character-archetypes.md](references/character-archetypes.md) | `templates/engine/character_kit.js`, `face_and_textures.js` |
+| **Flat 2D Explainer Style & Reference Matching (`flat_toon`)** | [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md) | `templates/engine/stage_2d_25d.js` (`drawFlatToon`) |
 | **Rich Worlds, Lighting, Bloom/DOF & Camera Arsenal** | [references/world-and-cinematography.md](references/world-and-cinematography.md) | `templates/engine/stage_core.js` |
 | **2D / 2.5D / 3D Technical Recipes & HyperFrames Rules** | [references/dimensions-2d-25d-3d.md](references/dimensions-2d-25d-3d.md) | `templates/engine/stage_2d_25d.js`, `templates/*` |
 | **Short-Form (9:16) vs Long-Form (16:9) Blueprints** | [references/format-blueprints.md](references/format-blueprints.md) | `templates/short-form-9x16/`, `templates/long-form-16x9/` |

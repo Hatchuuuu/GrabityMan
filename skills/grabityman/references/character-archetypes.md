@@ -79,3 +79,7 @@ stage.drawCharacter2D({ archetype: "chibi_comic", hatColor: "#734f36", bodyColor
 
 - Pair dialogue punchlines and twists with physical punctuation (lean-ins, brow shifts, double-takes, squash-and-stretch `setSquash(0.86..1.14)`, hand gestures).
 - Animate background characters reactively and keep held papers/props cleanly framed above caption safe zones.
+
+
+## 6. Flat 2D lat_toon (Reference-Matched Explainer Style)
+Clean flat white-head / uniform-outline / dot-eye characters (stickman, round-head, square-head, blob, hooded, glasses, etc.). Full options + 20 preset recipes: [flat-2d-reference-matching.md](flat-2d-reference-matching.md).

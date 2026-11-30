@@ -135,6 +135,7 @@ export class Stage2D {
     const scale = opts.scale ?? 1.0;
     const facing = opts.facing ?? 1;
     const archetype = opts.archetype || "stickman";
+    if (archetype === "flat_toon") return this.drawFlatToon(opts);
     const pose = opts.pose || "idle";
     const t = opts.t || 0;
     const squash = opts.squash ?? 1.0;
@@ -406,6 +407,194 @@ export class Stage2D {
     ctx.drawImage(this._faceCanvas, -headRx * 0.96, headY - headRy * 0.96, headRx * 1.92, headRy * 1.92);
 
     ctx.restore();
+    ctx.restore();
+  }
+
+  /**
+   * FLAT TOON — the clean flat-2D explainer-channel look (white head, uniform thick black outline,
+   * dot eyes, flat-color outfit, zero gradients/shading). Matches "reference sheet" style characters.
+   * opts: headShape round|square|blob|egg|bighead, outfit hoodie|tshirt|suit|cloak|none,
+   *       hair none|spiky|messy|bob|long|bun|cap, hairColor, bodyColor, glasses, shades, brows,
+   *       expr neutral|happy|surprised|angry|sad|smug|laugh, viseme A-H|X, blink 0-1,
+   *       pose idle|walk|run|wave|point|shrug
+   */
+  drawFlatToon(opts = {}) {
+    const ctx = this.ctx;
+    const x = opts.x ?? 0, y = opts.y ?? 260, scale = opts.scale ?? 1, facing = opts.facing ?? 1;
+    const t = opts.t || 0, pose = opts.pose || "idle", expr = opts.expr || "neutral";
+    const ink = opts.strokeColor || "#111218";
+    const LW = opts.lineWidth || 7;
+    const shape = opts.headShape || "round";
+    const outfit = opts.outfit || "hoodie";
+    const bodyCol = opts.bodyColor || "#2f6fe0";
+    const skin = opts.headColor || "#ffffff";
+    const hair = opts.hair || "none";
+    const hairCol = opts.hairColor || "#15161c";
+    const bighead = shape === "bighead";
+    const headW = shape === "square" ? 62 : bighead ? 74 : 60;
+    const headH = shape === "square" ? 58 : bighead ? 70 : shape === "egg" ? 66 : 56;
+    const squash = opts.squash ?? 1;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(10,12,24,0.22)";
+    ctx.beginPath(); ctx.ellipse(0, 4, 50 * scale, 10 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.scale(scale * facing / Math.sqrt(squash), scale * squash);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+    let bob = Math.sin(t * 3) * 2, tilt = 0;
+    let legL = [-14, 0], legR = [14, 0], armL = [-44, -92], armR = [44, -92];
+    if (pose === "walk" || pose === "run") {
+      const f = pose === "run" ? 11 : 6.4, st = pose === "run" ? 40 : 26, lf = pose === "run" ? 22 : 12;
+      const s = Math.sin(t * f), c = Math.cos(t * f);
+      bob = -Math.abs(c) * (pose === "run" ? 12 : 6); tilt = pose === "run" ? 0.14 : 0.04;
+      legL = [s * st, -Math.max(0, c) * lf]; legR = [-s * st, -Math.max(0, -c) * lf];
+      armL = [-s * st * 0.9, -88 + Math.abs(s) * 8]; armR = [s * st * 0.9, -88 + Math.abs(s) * 8];
+    } else if (pose === "wave") {
+      armR = [58 + Math.sin(t * 10) * 12, -176 + Math.cos(t * 10) * 6];
+    } else if (pose === "point") {
+      armR = [96, -126];
+    } else if (pose === "shrug") {
+      armL = [-52, -110 + Math.sin(t * 6) * 3]; armR = [52, -110 + Math.sin(t * 6) * 3];
+    }
+
+    const hipY = -78 + bob, shY = -142 + bob, hy = -(bighead ? 196 : 184) + bob;
+    ctx.rotate(tilt);
+
+    const limb = (x0, y0, x1, y1, w, col, bend) => {
+      const mx = (x0 + x1) / 2 + (bend || 0), my = (y0 + y1) / 2;
+      ctx.strokeStyle = ink; ctx.lineWidth = w + LW * 1.6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+    };
+    const legCol = outfit === "suit" ? "#1b1f2e" : "#1d2338";
+
+    limb(-9, hipY, legL[0], legL[1] - 6, 9, legCol, 4);
+    limb(9, hipY, legR[0], legR[1] - 6, 9, legCol, -4);
+    ctx.fillStyle = "#f4f4f4"; ctx.strokeStyle = ink; ctx.lineWidth = LW * 0.8;
+    for (const l of [legL, legR]) { ctx.beginPath(); ctx.ellipse(l[0] + 7, l[1] - 2, 16, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+
+    // torso
+    ctx.fillStyle = bodyCol; ctx.strokeStyle = ink; ctx.lineWidth = LW;
+    if (outfit === "none") {
+      ctx.lineWidth = LW + 3;
+      ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(0, shY); ctx.stroke();
+    } else if (outfit === "cloak") {
+      ctx.beginPath(); ctx.moveTo(-30, shY); ctx.quadraticCurveTo(-52, hipY, -50, hipY + 36);
+      ctx.lineTo(50, hipY + 36); ctx.quadraticCurveTo(52, hipY, 30, shY); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.roundRect(-30, shY - 4, 60, hipY - shY + 14, outfit === "suit" ? 8 : 20); ctx.fill(); ctx.stroke();
+    }
+    if (outfit === "hoodie") {
+      ctx.beginPath(); ctx.ellipse(0, shY - 2, 30, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#f6f1e6"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(-7, shY + 8); ctx.lineTo(-7, shY + 34); ctx.moveTo(7, shY + 8); ctx.lineTo(7, shY + 30); ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = LW * 0.7; ctx.fillStyle = "rgba(0,0,0,0.14)";
+      ctx.beginPath(); ctx.roundRect(-20, hipY - 26, 40, 22, 6); ctx.fill(); ctx.stroke();
+    } else if (outfit === "suit") {
+      ctx.fillStyle = "#ffffff"; ctx.lineWidth = LW * 0.8; ctx.strokeStyle = ink;
+      ctx.beginPath(); ctx.moveTo(-9, shY - 2); ctx.lineTo(0, shY + 26); ctx.lineTo(9, shY - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = opts.accentColor || "#d33a3a";
+      ctx.beginPath(); ctx.moveTo(-4, shY + 6); ctx.lineTo(4, shY + 6); ctx.lineTo(5, hipY - 14); ctx.lineTo(0, hipY - 6); ctx.lineTo(-5, hipY - 14); ctx.closePath(); ctx.fill();
+    }
+    // arms + mitten hands
+    const sleeveCol = outfit === "none" ? ink : bodyCol;
+    limb(-22, shY + 12, armL[0], armL[1], 10, sleeveCol, -6);
+    limb(22, shY + 12, armR[0], armR[1], 10, sleeveCol, 6);
+    ctx.fillStyle = skin; ctx.strokeStyle = ink; ctx.lineWidth = LW * 0.85;
+    for (const a of [armL, armR]) { ctx.beginPath(); ctx.arc(a[0], a[1], 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+
+    // head
+    const headPath = () => {
+      ctx.beginPath();
+      if (shape === "square") ctx.roundRect(-headW, hy - headH, headW * 2, headH * 2, 16);
+      else if (shape === "blob") { ctx.moveTo(-headW, hy + headH); ctx.quadraticCurveTo(-headW - 6, hy - headH * 1.5, 0, hy - headH * 1.2); ctx.quadraticCurveTo(headW + 6, hy - headH * 1.5, headW, hy + headH); ctx.closePath(); }
+      else ctx.ellipse(0, hy, headW, headH, 0, 0, Math.PI * 2);
+    };
+    ctx.fillStyle = hairCol; ctx.strokeStyle = ink; ctx.lineWidth = LW;
+    if (hair === "long") { ctx.beginPath(); ctx.roundRect(-headW - 8, hy - headH * 0.7, headW * 2 + 16, headH * 2.1, 26); ctx.fill(); ctx.stroke(); }
+    if (hair === "bun") { ctx.beginPath(); ctx.arc(-8, hy - headH - 14, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    if (outfit === "cloak") { ctx.fillStyle = bodyCol; ctx.beginPath(); ctx.ellipse(0, hy + 4, headW + 12, headH + 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = skin; ctx.strokeStyle = ink; ctx.lineWidth = LW;
+    headPath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = hairCol; ctx.strokeStyle = ink; ctx.lineWidth = LW;
+    if (hair === "spiky" || hair === "messy") {
+      ctx.beginPath(); ctx.moveTo(-headW + 2, hy - 8);
+      const n = hair === "spiky" ? 6 : 5;
+      for (let i = 0; i <= n; i++) { const px = -headW + 4 + (i * (headW * 2 - 8)) / n; ctx.lineTo(px, hy - headH - (i % 2 ? 0 : 16) + (hair === "messy" ? Math.sin(i * 2) * 6 : 0)); }
+      ctx.lineTo(headW - 2, hy - 8); ctx.quadraticCurveTo(0, hy - headH * 0.55, -headW + 2, hy - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (hair === "bob" || hair === "long") {
+      ctx.beginPath(); ctx.moveTo(-headW - 2, hy + 6); ctx.quadraticCurveTo(-headW, hy - headH - 14, 0, hy - headH - 8);
+      ctx.quadraticCurveTo(headW, hy - headH - 14, headW + 2, hy + 6); ctx.quadraticCurveTo(headW * 0.4, hy - headH * 0.5, 0, hy - headH * 0.55);
+      ctx.quadraticCurveTo(-headW * 0.4, hy - headH * 0.5, -headW - 2, hy + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (hair === "bun") {
+      ctx.beginPath(); ctx.ellipse(0, hy - headH * 0.62, headW * 0.98, headH * 0.42, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (hair === "cap") {
+      ctx.fillStyle = opts.hatColor || "#d33a3a";
+      ctx.beginPath(); ctx.ellipse(0, hy - headH * 0.3, headW + 2, headH * 0.78, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(4, hy - headH * 0.32, headW + 26, 12, 6); ctx.fill(); ctx.stroke();
+    }
+    if (outfit === "cloak") {
+      ctx.fillStyle = skin; ctx.strokeStyle = ink; ctx.lineWidth = LW;
+      ctx.beginPath(); ctx.ellipse(0, hy + 6, headW - 10, headH - 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // face
+    const blink = opts.blink || 0;
+    const eyeY = hy + (bighead ? 4 : 2) + (opts.lookY || 0) * 3, ex = bighead ? 26 : 22, lx = (opts.lookX || 0) * 4;
+    ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.lineWidth = 5;
+    const big = expr === "surprised" ? 8.5 : bighead ? 7.5 : 6;
+    if (opts.shades) {
+      ctx.beginPath(); ctx.roundRect(-ex - 16, eyeY - 10, 32, 20, 8); ctx.roundRect(ex - 16, eyeY - 10, 32, 20, 8); ctx.fill();
+      ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-ex + 14, eyeY - 4); ctx.lineTo(ex - 14, eyeY - 4); ctx.stroke();
+    } else if (blink > 0.6 || expr === "laugh") {
+      ctx.beginPath();
+      for (const s of [-1, 1]) { ctx.moveTo(s * ex - 9, eyeY + 3); ctx.quadraticCurveTo(s * ex, eyeY - 8, s * ex + 9, eyeY + 3); }
+      ctx.stroke();
+    } else if (expr === "smug") {
+      ctx.beginPath();
+      for (const s of [-1, 1]) { ctx.moveTo(s * ex - 9, eyeY - 1); ctx.lineTo(s * ex + 9, eyeY - 1); }
+      ctx.stroke();
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ex + lx, eyeY + 4, 4.5, 0, Math.PI, false); ctx.fill(); }
+    } else {
+      for (const s of [-1, 1]) {
+        if (opts.eyeStyle === "round_white") {
+          ctx.fillStyle = "#fff"; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.ellipse(s * ex, eyeY, 13, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(s * ex + lx * 1.6, eyeY + 1, 6, 0, Math.PI * 2); ctx.fill();
+        } else { ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(s * ex + lx, eyeY, big * 0.85, big * 1.25, 0, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    if (opts.glasses) {
+      ctx.strokeStyle = ink; ctx.lineWidth = 4.5; ctx.fillStyle = "rgba(255,255,255,0.35)";
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s * ex - 17, eyeY - 15, 34, 30, 11); ctx.fill(); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-ex + 17, eyeY - 3); ctx.lineTo(ex - 17, eyeY - 3); ctx.stroke();
+    }
+    ctx.strokeStyle = ink; ctx.lineWidth = 5; ctx.beginPath();
+    const by = eyeY - (bighead ? 24 : 21);
+    if (expr === "angry") { ctx.moveTo(-ex - 12, by - 6); ctx.lineTo(-ex + 12, by + 4); ctx.moveTo(ex + 12, by - 6); ctx.lineTo(ex - 12, by + 4); }
+    else if (expr === "sad") { ctx.moveTo(-ex - 10, by + 3); ctx.lineTo(-ex + 10, by - 5); ctx.moveTo(ex + 10, by + 3); ctx.lineTo(ex - 10, by - 5); }
+    else if (expr === "surprised") { ctx.moveTo(-ex - 9, by - 6); ctx.lineTo(-ex + 9, by - 6); ctx.moveTo(ex - 9, by - 6); ctx.lineTo(ex + 9, by - 6); }
+    else if (expr === "smug") { ctx.moveTo(-ex - 9, by + 1); ctx.lineTo(-ex + 9, by + 1); ctx.moveTo(ex - 9, by - 7); ctx.lineTo(ex + 9, by - 3); }
+    else if (opts.brows) { ctx.moveTo(-ex - 9, by); ctx.lineTo(-ex + 9, by); ctx.moveTo(ex - 9, by); ctx.lineTo(ex + 9, by); }
+    ctx.stroke();
+    const my = hy + (bighead ? 38 : 32), v = opts.viseme || "X";
+    ctx.strokeStyle = ink; ctx.fillStyle = "#7a1f2b"; ctx.lineWidth = 5;
+    const openMouth = (w, h) => { ctx.beginPath(); ctx.ellipse(0, my + h * 0.3, w, h, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); };
+    if (v === "D" || expr === "laugh") { ctx.beginPath(); ctx.moveTo(-17, my - 4); ctx.quadraticCurveTo(0, my + 26, 17, my - 4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (v === "C" || v === "E") openMouth(11, 10);
+    else if (v === "F" || v === "G") openMouth(6, 5);
+    else if (v === "B") { ctx.beginPath(); ctx.moveTo(-10, my); ctx.lineTo(10, my + 1); ctx.stroke(); }
+    else if (v === "H") openMouth(9, 8);
+    else if (expr === "surprised") openMouth(7, 9);
+    else if (expr === "sad") { ctx.beginPath(); ctx.moveTo(-10, my + 5); ctx.quadraticCurveTo(0, my - 4, 10, my + 5); ctx.stroke(); }
+    else if (expr === "angry") { ctx.beginPath(); ctx.moveTo(-10, my + 3); ctx.lineTo(10, my + 3); ctx.stroke(); }
+    else if (expr === "smug") { ctx.beginPath(); ctx.moveTo(-8, my + 2); ctx.quadraticCurveTo(6, my + 7, 14, my - 2); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.moveTo(-10, my); ctx.quadraticCurveTo(0, my + (expr === "happy" ? 12 : 5), 10, my); ctx.stroke(); }
+    if (opts.blush) { ctx.fillStyle = "rgba(255,120,120,0.45)"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * (ex + 18), eyeY + 18, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); } }
+    if (opts.sweat) { ctx.fillStyle = "#7dd3fc"; ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(headW - 4, hy - 20); ctx.quadraticCurveTo(headW + 8, hy, headW - 4, hy + 6); ctx.quadraticCurveTo(headW - 16, hy, headW - 4, hy - 20); ctx.fill(); ctx.stroke(); }
+
     ctx.restore();
   }
 }
