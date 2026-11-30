@@ -21,6 +21,7 @@
     import { GrabityCharacter } from "./lib/character_kit.js";
     import { makeIllustratedWallTexture, makeTileFloorTexture } from "./lib/face_and_textures.js";
     import { createOverlayUI } from "./lib/captions_hud.js";
+    import { TIMELINE, sampleTimeline } from "./audio/timeline_data.js";
 
     const FORMAT = "__FORMAT__";
     const stageEl = document.getElementById("stage");
@@ -80,7 +81,8 @@
     });
 
     function renderAtTime(t) {
-      hero.updateFace({ expr: t > 4.0 ? "shocked" : "smug", viseme: "C", blink: sampleBlink(t), blush: true, sweat: t > 4.0 });
+      const { line, viseme } = sampleTimeline(t);
+      hero.updateFace({ expr: t > 4.0 ? "shocked" : "smug", viseme, blink: sampleBlink(t), blush: true, sweat: t > 4.0 });
       hero.poseIdle(t);
       if (t < 4.0) {
         setCam(camera, [0, 1.45, FORMAT === "9:16" ? 4.8 : 3.8], [0, 1.15, 0], 44);
@@ -88,7 +90,7 @@
         camCrashZoom(camera, [0, 1.45, FORMAT === "9:16" ? 4.8 : 3.8], [0, 1.28, 2.5], [0, 1.25, 0.1], Math.min(1, (t - 4.0) / 0.8), 44, 30);
       }
       renderer.render(scene, camera);
-      ui.setSubtitle({ speaker: "hero", text: "V1 Comic-Pop 3D ready!", start: 0, end: 10 }, t);
+      ui.setSubtitle(line, t, TIMELINE.words);
     }
 
     window.__timelines = window.__timelines || {};

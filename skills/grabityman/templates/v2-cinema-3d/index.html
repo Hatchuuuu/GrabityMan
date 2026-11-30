@@ -21,6 +21,7 @@
     import { GrabityCharacter, buildGlowGadgetProp } from "./lib/character_kit.js";
     import { makeBrickTileTexture, makeTileFloorTexture } from "./lib/face_and_textures.js";
     import { createOverlayUI } from "./lib/captions_hud.js";
+    import { TIMELINE, sampleTimeline } from "./audio/timeline_data.js";
 
     const FORMAT = "__FORMAT__";
     const stageEl = document.getElementById("stage");
@@ -83,7 +84,8 @@
     });
 
     function renderAtTime(t) {
-      hero.updateFace({ expr: t > 4.5 ? "shocked" : "worried", viseme: "B", blink: sampleBlink(t), blush: true, sweat: t > 4.5 });
+      const { line, viseme } = sampleTimeline(t);
+      hero.updateFace({ expr: t > 4.5 ? "shocked" : "worried", viseme, blink: sampleBlink(t), blush: true, sweat: t > 4.5 });
       hero.poseIdle(t);
       if (t < 4.5) {
         camDroneSweep(camera, [[-1.6, 1.9, 5.2], [0, 1.45, FORMAT === "9:16" ? 4.8 : 3.8]], [[0, 1.3, 0.2], [0, 1.35, 0.2]], t / 4.5, 48, 42);
@@ -92,7 +94,7 @@
       }
       renderer.render(scene, camera);
       ui.setHudBadge("COUNTDOWN ACTIVE", "11:17 PM • PLATFORM ZERO", 1.0, t > 4.5);
-      ui.setSubtitle({ speaker: "hero", text: "V2 Cinema 3D studio lighting ready.", start: 0, end: 10 }, t);
+      ui.setSubtitle(line, t, TIMELINE.words);
     }
 
     window.__timelines = window.__timelines || {};

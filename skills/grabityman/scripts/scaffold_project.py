@@ -79,6 +79,15 @@ def main():
     html = html.replace("__FORMAT__", args.format).replace("__TITLE__", args.title)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
 
+    # Seed placeholder audio/timeline_data.js so starter renders cleanly even before audio_pipeline.py runs
+    stub_js = (
+        'export const TIMELINE = { duration: 8, lines: [], words: [] };\n'
+        'export function sampleTimeline(t) { return { line: null, viseme: "X" }; }\n'
+    )
+    tl_stub = out_dir / "audio" / "timeline_data.js"
+    if not tl_stub.exists():
+        tl_stub.write_text(stub_js, encoding="utf-8")
+
     print(f"Scaffolded {args.mode.upper()} ({args.format}, {w}x{h}) project -> {out_dir}")
     print(f"Engine modules : {', '.join(sorted(copied_engine))}")
     print(f"Three.js bundle: {'OK (three.module.js + three.core.js)' if three_ok else 'PENDING (copy from runtime node_modules/three/build/)'}")

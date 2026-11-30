@@ -369,7 +369,32 @@ def build_audio_master(
         "cached_lines": len(cached_ids),
     }
     (out_dir / "audio_timeline.json").write_text(json.dumps(timeline, indent=2), encoding="utf-8")
-    print(f"Audio master ready: {master_wav} ({total_dur:.2f}s, {len(timeline_lines)} lines, {len(words)} words, {len(cached_ids)} cached)")
+
+    # Auto-export ES module timeline_data.js so index.html imports timings in 1 line (zero JSON paste-in tokens!)
+    js_payload = json.dumps({
+        "duration": total_dur,
+        "lines": timeline_lines,
+        "words": words,
+    }, separators=(",", ":"))
+    timeline_js = (
+        f"export const TIMELINE = {js_payload};\n"
+        "export function sampleTimeline(t, speaker = null) {\n"
+        "  for (const ln of TIMELINE.lines) {\n"
+        "    if (speaker && ln.speaker !== speaker) continue;\n"
+        "    if (t >= ln.start - 0.04 && t <= ln.end + 0.14) {\n"
+        "      const rel = t - ln.start;\n"
+        "      let viseme = 'X';\n"
+        "      for (const c of (ln.mouthCues || [])) {\n"
+        "        if (rel >= c.start && rel <= c.end) { viseme = c.value; break; }\n"
+        "      }\n"
+        "      return { line: ln, viseme };\n"
+        "    }\n"
+        "  }\n"
+        "  return { line: null, viseme: 'X' };\n"
+        "}\n"
+    )
+    (out_dir / "timeline_data.js").write_text(timeline_js, encoding="utf-8")
+    print(f"Audio master ready: {master_wav} ({total_dur:.2f}s, {len(timeline_lines)} lines, {len(words)} words, {len(cached_ids)} cached) + timeline_data.js")
 
 
 def main():
