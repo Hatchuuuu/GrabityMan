@@ -40,6 +40,11 @@ python scripts/verify_env.py --json
    - **macOS / Linux:** `bash scripts/setup.sh --tier <lite|full> --scope <global|local>`
 4. Re-run `python scripts/verify_env.py` to confirm green status.
 
+**Already Installed — Fast 3-Second Update (Zero Model Re-Download):**
+Whenever a user asks to **"Update GrabityMan"** (or update the skill from GitHub), NEVER re-download models or `.venv` — run the fast updater (`<500 KB`, preserves `~/.grabityman` models & runtimes):
+- **Windows:** `powershell -ExecutionPolicy Bypass -File scripts/update.ps1 -Scope <global|local>`
+- **macOS / Linux:** `bash scripts/update.sh --scope <global|local>`
+
 ---
 
 ## Gate 1: The 4-Mode Studio Router (Auto-Detects V4 on Reference Upload!)

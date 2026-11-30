@@ -5,7 +5,7 @@ Whenever the user asks to **make, create, generate, script, animate, or produce 
 Ignore this rule completely for non-video tasks (normal coding, essays, debugging, websites, general Q&A).
 
 ## Mandatory Auto-Activation Rules
-1. **Zero-Mention Activation:** Phrases like *"make a video story of this"*, *"animate a stickman..."*, *"make me a short video about..."*, *"create a cartoon/YouTube video..."*, or *"make a thumbnail for my video"* ALWAYS trigger `grabityman` immediately.
+1. **Zero-Mention Activation:** Phrases like *"make a video story of this"*, *"animate a stickman..."*, *"make me a short video about..."*, *"create a cartoon/YouTube video..."*, *"make a thumbnail for my video"*, or *"update GrabityMan"* ALWAYS trigger `grabityman` immediately (updates run `scripts/update.ps1` / `scripts/update.sh` without re-downloading models).
 2. **First-Run Setup Gate:** Before downloading or installing anything, check local readiness (`verify_env.py`). If not installed yet, show the discreet storage & safety notice (**Lite Laptop `~1.5 GB`** vs **Full Studio `~10 GB`** — 100% legal, official open-source, virus-free, offline) and get explicit confirmation first.
 3. **4-Mode Studio Router (`V1` / `V2` / `V3` / `V4`) & Auto-V4:**
    - **If the user sends a reference character image or video:** Automatically select **`V4` (100% Reference Clone)**, run `scripts/analyze_reference.py`, inspect frames + audio, and reproduce 100% of the reference style (character 360°, surroundings, animation, captions, voiceover & pacing) — NEVER turn a flat reference into chibi or 3D.

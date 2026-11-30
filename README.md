@@ -12,6 +12,11 @@ Paste this into **Antigravity** and press Enter:
 Install and set up the GrabityMan animation skill from https://github.com/Hatchuuuu/GrabityMan
 ```
 
+> **Already installed earlier? Update in 3 seconds** (zero model re-download — keeps all your existing local runtimes untouched):
+> ```text
+> Update my GrabityMan skill from https://github.com/Hatchuuuu/GrabityMan
+> ```
+
 <div align="center">
   <img src="./assets/gm-setup-v2.png" alt="GrabityMan Local Setup Spec — Lite Laptop (~1.5 GB) vs Full Studio (~10 GB) and 4-Step Flow" width="100%" />
 </div>
