@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>__TITLE__ — V3 Flat-Toon Hybrid 2.5D Cinema</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: __WIDTH__px; height: __HEIGHT__px; overflow: hidden; background: #1d1418; }
+    #root { position: relative; width: __WIDTH__px; height: __HEIGHT__px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="grabityman-v3-flat-hybrid" data-start="0" data-duration="8" data-width="__WIDTH__" data-height="__HEIGHT__" data-fps="30">
+    <!-- Add <audio id="master-audio" class="clip" data-start="0" data-duration="8" src="./audio/audio_master.wav"></audio> once audio_pipeline.py runs -->
+    <div id="stage" data-layout-allow-overflow style="position:absolute;inset:0;width:__WIDTH__px;height:__HEIGHT__px;"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./lib/three.module.js";
+    import { createStage, addInkEdges, setCam, registerScene, lerp, easeInOutCubic } from "./lib/stage_core.js";
+    import { createFlatCharacterIn3D, addSunbeamShafts } from "./lib/flat_3d_bridge.js";
+    import { FLAT_PRESETS } from "./lib/stage_2d_25d.js";
+    import { createOverlayUI } from "./lib/captions_hud.js";
+
+    const FORMAT = "__FORMAT__";
+    const stageEl = document.getElementById("stage");
+    const { scene, camera, renderer } = createStage(stageEl, {
+      format: FORMAT,
+      renderStyle: "film",
+      dofEnabled: false,
+      bloomStrength: 0.42,
+      bloomThreshold: 0.78,
+      envPreset: "studio_warm",
+      bgColor: 0x3b222a,
+      fov: 42,
+    });
+
+    scene.add(new THREE.HemisphereLight(0xffe9c8, 0x3a252e, 0.92));
+    const sun = new THREE.DirectionalLight(0xffe1ad, 2.3);
+    sun.position.set(-4.0, 5.4, 3.2);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.normalBias = 0.032;
+    scene.add(sun);
+
+    // Textured Honey-Oak Floor + Rich Damask Back Wall + Sunbeams!
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xb57c4b, roughness: 0.68 })
+    );
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 6, 0.25),
+      new THREE.MeshStandardMaterial({ color: 0x6c2434, roughness: 0.85 })
+    );
+    wall.position.set(0, 3.0, -2.5); wall.receiveShadow = true; scene.add(wall);
+
+    const counter = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 1.1, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x164236, roughness: 0.42 })
+    );
+    counter.position.set(-1.1, 0.55, -1.1); counter.castShadow = true; counter.receiveShadow = true;
+    addInkEdges(counter, 0x121619);
+    scene.add(counter);
+
+    addSunbeamShafts(scene, { count: 3, origin: [-2.0, 3.1, -1.5], angleZ: -0.46, opacity: 0.13 });
+
+    // Mount 2D Flat Stick-Cartoon Character inside the 3D World!
+    const hero3d = createFlatCharacterIn3D({ resolution: 1024, heightWorld: 2.3, castShadow: true });
+    scene.add(hero3d.root);
+
+    const ui = createOverlayUI(stageEl, {
+      format: FORMAT,
+      captionStyle: "viral_clean",
+    });
+
+    function renderAtTime(t) {
+      const walkK = easeInOutCubic(Math.min(1, t / 2.2));
+      hero3d.root.position.set(lerp(-1.1, 0, walkK), 0, 0.35);
+      hero3d.update({
+        ...FLAT_PRESETS.roundHead,
+        limbStyle: "stick_thin",
+        torsoShape: "capsule",
+        ambientShade: true,
+        turn: t < 2.2 ? lerp(50, 0, walkK) : (t > 4.2 ? (t - 4.2) * 180 : 0),
+        pose: t < 2.0 ? "walk" : "idle",
+        expr: t > 4.2 ? "surprised" : "happy",
+        mark: t > 2.2 && t < 4.0 ? "bulb" : (t >= 4.2 ? "exclaim" : null),
+        markT: t >= 4.2 ? t - 4.2 : t - 2.2,
+        t,
+      }, camera);
+
+      setCam(camera, [lerp(-0.35, 0.05, walkK), 1.48, FORMAT === "9:16" ? 4.2 : 3.2], [0, 1.2, 0.2]);
+      renderer.render(scene, camera);
+      ui.setSubtitle({ speaker: "hero", text: "Flat 2D cast inside sunlit 3D!", start: 0, end: 8 }, t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["grabityman-v3-flat-hybrid"] = { seek(sec) { renderAtTime(sec); } };
+    registerScene(renderAtTime);
+  </script>
+</body>
+</html>

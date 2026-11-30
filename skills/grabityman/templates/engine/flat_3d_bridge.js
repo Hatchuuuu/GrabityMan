@@ -16,6 +16,23 @@ import { Stage2D } from "./stage_2d_25d.js";
  * @param {number} [opts.heightWorld=2.15] Character height in 3D world meters
  * @param {boolean} [opts.castShadow=true] Cast real 3D shadow onto sunlit 3D floors
  */
+let _sharedContactTex = null;
+function getSharedContactShadowTexture() {
+  if (_sharedContactTex) return _sharedContactTex;
+  const shadowCanvas = document.createElement("canvas");
+  shadowCanvas.width = 128;
+  shadowCanvas.height = 128;
+  const sctx = shadowCanvas.getContext("2d");
+  const sg = sctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  sg.addColorStop(0, "rgba(12, 10, 18, 0.42)");
+  sg.addColorStop(0.6, "rgba(12, 10, 18, 0.16)");
+  sg.addColorStop(1, "rgba(12, 10, 18, 0.0)");
+  sctx.fillStyle = sg;
+  sctx.fillRect(0, 0, 128, 128);
+  _sharedContactTex = new THREE.CanvasTexture(shadowCanvas);
+  return _sharedContactTex;
+}
+
 export function createFlatCharacterIn3D(opts = {}) {
   const res = opts.resolution || 1024;
   const heightWorld = opts.heightWorld || 2.15;
@@ -58,18 +75,8 @@ export function createFlatCharacterIn3D(opts = {}) {
   const root = new THREE.Group();
   root.add(mesh);
 
-  // Subtle grounded contact shadow disc right under the feet
-  const shadowCanvas = document.createElement("canvas");
-  shadowCanvas.width = 128;
-  shadowCanvas.height = 128;
-  const sctx = shadowCanvas.getContext("2d");
-  const sg = sctx.createRadialGradient(64, 64, 6, 64, 64, 60);
-  sg.addColorStop(0, "rgba(12, 10, 18, 0.42)");
-  sg.addColorStop(0.6, "rgba(12, 10, 18, 0.16)");
-  sg.addColorStop(1, "rgba(12, 10, 18, 0.0)");
-  sctx.fillStyle = sg;
-  sctx.fillRect(0, 0, 128, 128);
-  const contactTex = new THREE.CanvasTexture(shadowCanvas);
+  // Shared grounded contact shadow disc right under the feet (zero duplicate GPU textures!)
+  const contactTex = getSharedContactShadowTexture();
   const contactDisc = new THREE.Mesh(
     new THREE.PlaneGeometry(heightWorld * 0.62, heightWorld * 0.34),
     new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false })

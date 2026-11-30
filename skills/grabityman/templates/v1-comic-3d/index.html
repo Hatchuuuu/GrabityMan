@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>__TITLE__ — V1 Comic-Pop 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: __WIDTH__px; height: __HEIGHT__px; overflow: hidden; background: #141a2e; }
+    #root { position: relative; width: __WIDTH__px; height: __HEIGHT__px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="grabityman-v1-comic" data-start="0" data-duration="10" data-width="__WIDTH__" data-height="__HEIGHT__" data-fps="30">
+    <!-- Add <audio id="master-audio" class="clip" data-start="0" data-duration="10" src="./audio/audio_master.wav"></audio> once audio_pipeline.py runs -->
+    <div id="stage" data-layout-allow-overflow style="position:absolute;inset:0;width:__WIDTH__px;height:__HEIGHT__px;"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./lib/three.module.js";
+    import { createStage, addInkEdges, buildSkyDome, camCrashZoom, camWhipPan, registerScene, sampleBlink, setCam } from "./lib/stage_core.js";
+    import { GrabityCharacter } from "./lib/character_kit.js";
+    import { makeIllustratedWallTexture, makeTileFloorTexture } from "./lib/face_and_textures.js";
+    import { createOverlayUI } from "./lib/captions_hud.js";
+
+    const FORMAT = "__FORMAT__";
+    const stageEl = document.getElementById("stage");
+    const { scene, camera, renderer } = createStage(stageEl, {
+      format: FORMAT,
+      renderStyle: "illustrated",
+      dofEnabled: false,
+      bloomStrength: 0.45,
+      bgColor: 0x1a2644,
+    });
+    scene.add(buildSkyDome(0x162447, 0x264478, 0x456b96));
+
+    // Bold comic key + rim lights
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x283559, 0.95));
+    const key = new THREE.DirectionalLight(0xfff0d4, 2.0);
+    key.position.set(3.5, 5.5, 4.0);
+    key.castShadow = true;
+    key.shadow.normalBias = 0.032;
+    scene.add(key);
+
+    // Rich Comic Living Room
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 0.2, 10),
+      new THREE.MeshStandardMaterial({ map: makeTileFloorTexture("#314663", "#eadfc9", 6), roughness: 0.78 })
+    );
+    floor.position.y = -0.1; floor.receiveShadow = true; scene.add(floor);
+
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 5.6, 0.25),
+      new THREE.MeshStandardMaterial({ map: makeIllustratedWallTexture("#24526e", "#1b3d54"), roughness: 0.85 })
+    );
+    wall.position.set(0, 2.8, -2.5); wall.receiveShadow = true; scene.add(wall);
+
+    const sofa = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.95, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0xe63956, roughness: 0.72 })
+    );
+    sofa.position.set(0, 0.48, -1.5); sofa.castShadow = true; sofa.receiveShadow = true;
+    addInkEdges(sofa, 0x111218);
+    scene.add(sofa);
+
+    // Expressive V1 Comic Character
+    const hero = new GrabityCharacter({
+      archetype: "noodle_3d",
+      outfit: "zip_hoodie",
+      bodyColor: 0x1f9e9e,
+      hairColor: 0x4d2e1b,
+      headgear: "hair_swept",
+      eyeStyle: "comic_chibi",
+    });
+    hero.root.position.set(0, 0, 0.1);
+    scene.add(hero.root);
+
+    const ui = createOverlayUI(stageEl, {
+      format: FORMAT,
+      captionStyle: FORMAT === "9:16" ? "viral_clean" : "box",
+    });
+
+    function renderAtTime(t) {
+      hero.updateFace({ expr: t > 4.0 ? "shocked" : "smug", viseme: "C", blink: sampleBlink(t), blush: true, sweat: t > 4.0 });
+      hero.poseIdle(t);
+      if (t < 4.0) {
+        setCam(camera, [0, 1.45, FORMAT === "9:16" ? 4.8 : 3.8], [0, 1.15, 0]);
+      } else {
+        camCrashZoom(camera, [0, 1.25, 0.1], Math.min(1, (t - 4.0) / 0.8), 4.4, 2.5);
+      }
+      renderer.render(scene, camera);
+      ui.setSubtitle({ speaker: "hero", text: "V1 Comic-Pop 3D ready!", start: 0, end: 10 }, t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["grabityman-v1-comic"] = { seek(sec) { renderAtTime(sec); } };
+    registerScene(renderAtTime);
+  </script>
+</body>
+</html>

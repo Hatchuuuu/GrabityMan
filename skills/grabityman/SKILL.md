@@ -6,129 +6,84 @@ description: >-
   explainer video, 2D/2.5D/3D animation, Reel, TikTok, YouTube Short, YouTube
   animated episode, or animated video thumbnail — even when they never mention
   GrabityMan or ask to use a skill. Also use when installing or setting up
-  GrabityMan from GitHub.
+  GrabityMan from GitHub or matching a reference image/video style.
 ---
 
-# GrabityMan — Cinematic 2D, 2.5D, 3D & Stickman Animation Studio
+# GrabityMan — 4-Mode Cinematic & Flat-Toon Animation Studio
 
-Produce studio-grade **2D, 2.5D, 3D, and Stickman** animated videos (both **Short-Form 9:16** and **Long-Form 16:9**) with expressive voice acting, frame-accurate lip-sync, rich animated surroundings, dynamic cinematography, dense foley SFX, high-contrast active captions, and viral thumbnails — running 100% locally offline.
+Produce studio-grade animated videos in **4 Dedicated Studio Modes (`V1`, `V2`, `V3`, `V4`)** — supporting **both Short-Form (`9:16`) and Long-Form (`16:9`)** — with expressive offline voice acting, frame-accurate lip-sync, rich living surroundings, dense foley SFX, high-impact captions, viral painted-3D thumbnails, and **Turbo Parallel Production Speed (Zero Quality Loss)**.
 
-## Token-Lean Studio Output (Automatic Quota Saver — Zero Quality Loss)
+## Token-Lean & Turbo Speed Rules (Maximum Speed · Zero Quality Loss)
 
-Keep multi-step builds light on tokens/quota without ever degrading video quality:
-- **Lean chat & context:** During Phases 1–6, give crisp 1–2 line status updates (no filler, no pasting whole files/scripts into chat), and read only the `references/` playbook needed for the current phase.
-- **Friendly Gate 0:** Keep first-run disk-space (`~1.5 GB` / `~10 GB`) and safety reassurance clear, plain, and welcoming for classmates — never blunt or cryptic.
-- **Zero creative compression:** NEVER shorten or strip detail from `script.json` storytelling/dialogue/acting `instruct` cues, rich animated worlds & dense foley SFX, or vivid `image-generator` thumbnail prompts — even if an external token-compression skill is active.
+1. **Load ONLY 1 Mode Playbook:** Read ONLY the active mode file (`modes/v1-comic-3d.md`, `modes/v2-cinema-3d.md`, `modes/v3-flat-hybrid.md`, or `modes/v4-reference-clone.md`) — never waste tokens loading unrelated modes.
+2. **Instant 0.4s Scaffolding:** Always scaffold new projects with `python scripts/scaffold_project.py --mode <v1|v2|v3|v4> --format <9:16|16:9> --out <dir>` instead of copying engine files manually.
+3. **Parallel Cached Audio (`audio_pipeline.py`):** Audio polishing + Rhubarb lip-sync run across CPU cores in parallel (4×–6× faster) and automatically cache unchanged voice lines (`.line_cache.json`) so script/visual tweaks take seconds, never minutes.
+4. **Fast Visual Iteration:** Run `hyperframes check` once, verify with `hyperframes snapshot --at <6–8_key_cuts>` (~8s), fix any issue, then go straight to Full HD `render --fps 30 --quality looks`. Keep `dofEnabled: false` unless a hero close-up specifically demands Bokeh DOF.
+5. **Lean Chat / Rich Creation:** Keep Phases 1–6 chat updates to 1–2 crisp lines, keep Gate 0 warm and reassuring for classmates, and **NEVER compress** creative storytelling, `script.json` dialogue/acting `instruct`, world richness, foley SFX, or `image-generator` thumbnail prompts.
 
 ---
 
 ## Gate 0: First-Run Setup & Discreet Storage/Safety Onboarding (MANDATORY)
 
-Before creating a video — or immediately when the user pastes the GrabityMan GitHub link to install/set it up — run the environment checker first:
-
+Before creating a video — or when the user pastes the GrabityMan GitHub link to install — run:
 ```bash
 python scripts/verify_env.py --json
 ```
-
-**If `ready` is `false` (or the user asked to install/set up GrabityMan):**
-1. **STOP before downloading or installing anything.**
-2. Inform the user clearly in plain, reassuring language — **do NOT dump a noisy list of internal tools/libraries/models by default** (keep onboarding clean and focused on what matters to them; if the user explicitly asks what open-source packages will be installed, answer honestly and transparently):
-   - Explain that GrabityMan needs a **one-time local studio setup** so videos render completely offline on their computer.
-   - Present the **two tiers and disk space requirements**:
-     - **Lite Laptop Mode (`~1.5 GB` disk space):** Works fast on **any** Windows, macOS, or Linux laptop (CPU only — no gaming GPU required).
-     - **Full Studio Mode (`~10 GB` disk space):** Best for PCs with an **NVIDIA GPU (6 GB+ VRAM)** for maximum voice acting expressiveness, forced word alignment, and full GPU cinema shaders.
-   - Reassure them plainly: **Everything downloaded is 100% safe, legal, official open-source software — zero viruses, zero cracks, zero paid API keys, runs offline.**
-3. Ask which tier they want (`Lite` or `Full`) and confirm permission to install.
-4. Once confirmed, run the cross-platform installer (invoked explicitly via its interpreter — defaults to `global` auto-activation across every workspace, or pass `-Scope local` / `--scope local` if the user only wants it active inside one project folder):
+**If `ready` is `false` (or the user asked to install):**
+1. **STOP before downloading anything.**
+2. Inform the user clearly and warmly — **do NOT dump internal package/tool names by default** (answer transparently if they explicitly ask):
+   - **Lite Laptop Mode (`~1.5 GB`):** Runs fast on **any** Windows, macOS, or Linux laptop (CPU only — zero gaming GPU required).
+   - **Full Studio Mode (`~10 GB`):** Best for PCs with an **NVIDIA GPU (6 GB+ VRAM)** for maximum theatrical voice acting, forced word alignment, and full GPU cinema shaders.
+   - **100% Safe & Legal:** Official open-source software, zero viruses, zero paid API keys, runs offline.
+3. Ask which tier they want (`Lite` or `Full`) and confirm permission, then run:
    - **Windows:** `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1 -Tier <lite|full> -Scope <global|local>`
    - **macOS / Linux:** `bash scripts/setup.sh --tier <lite|full> --scope <global|local>`
-5. Re-run `python scripts/verify_env.py` to confirm green status before starting production.
+4. Re-run `python scripts/verify_env.py` to confirm green status.
 
 ---
 
-## Gate 1: Creative Brief & Character Freedom (Zero Forced Copying)
+## Gate 1: The 4-Mode Studio Router (Auto-Detects V4 on Reference Upload!)
 
-When a user requests a video, collect or propose these **4 choices** (plus story/plot if not supplied):
-1. **Format:** **Short-Form (`9:16`, `1080×1920`, 30–90s)** OR **Long-Form (`16:9`, `1920×1080`, 3–12 min)**.
-2. **Dimension / Visual Style:** **2D Vector/Stickman**, **2.5D Parallax Diorama**, **3D Illustrated Ink-Outlined**, OR **3D Organic Animated-Film**.
-3. **Character Look (NEVER lock the user into one preset look!):** Ask or honor whatever they want — **Classic Stickman**, **2D Rim-Lit Hoodie Shadow ("Blackman")**, **2D Hand-Inked Chibi Comic**, **3D Noir Shadow Fedora Detective** (glowing amber slit eyes + lantern jar), **3D Organic Animated-Film** (puffer jacket + scarf / zip hoodie + sculpted bob/swept hair + glowing cyan gadget), **3D Stylized Noodle-Limb**, or **Custom** (robots, animals, mascots, any skin tone/outfit). Read [references/character-archetypes.md](references/character-archetypes.md).
-4. **Reference Fidelity & 360° Turnaround Analysis (HIGHEST PRIORITY):** If the user sends a reference image, character sheet, or video/Shorts link, FIRST read [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md). Analyze its exact **360° view projection** (front `0°`, 3/4 `45°/315°`, side `90°/270°`, back `135°/180°/225°`), match its exact flatness & line weight (a flat 2D stick/cartoon stays 100% flat — NEVER upgrade it into chibi, 3D, or glossy!), map it to `archetype: "flat_toon"` (plus `extras(ctx, info)` for unique ears/tails/antennae/logos), and inspect a `drawTurnaround` 360° verification sheet side-by-side with the reference before animating scenes. Use natural movement (`walk`, `run`, `sit`, smooth `turn: 0..360`, `think`, `cheer`) and pop-in emotion marks (`sweat`, `exclaim`, `question`, `heart`, `anger`, `sparkle`, `zzz`, `bulb`) while keeping GrabityMan's rich surroundings, props, and foley SFX intact.
-5. **Original Story Mandate:** Always craft a **100% original story** with a strong 2-second hook, visual comedy/suspense gags, and a satisfying twist ending. Never copy a reference video's plot.
-
-**Smart Kickoff & Execution Gate:** If the user simply gives a topic or story (e.g., *"make a video story of this"*) without specifying format, dimension, or character look, **do NOT bombard them with a long form** — propose a crisp, ready-to-go 4-line creative pitch (original hook + twist, recommended `9:16` or `16:9` format, recommended `2D`/`2.5D`/`3D` dimension, and a tailored character look they can freely swap to stickman, hoodie shadow, chibi, noir, 3D film, or custom) so they can just say **"go"** or tweak in one line before heavy voice synthesis or renders run.
-
----
-
-## Quick Reference — Production Matrix & Playbooks
-
-Read ONLY the reference playbooks needed for the active phase:
-
-| Topic | Reference Playbook | Bundled Starter / Tool |
+| Mode | Style Identity | Playbook (Read ONLY the Active One!) |
 |---|---|---|
-| **6 Character Archetypes & Physical QA** | [references/character-archetypes.md](references/character-archetypes.md) | `templates/engine/character_kit.js`, `face_and_textures.js` |
-| **Flat 2D Style, 360° Reference Matching & Hybrid 2.5D Cinema** | [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md) | `templates/engine/stage_2d_25d.js`, `flat_3d_bridge.js`, `captions_hud.js` |
-| **Rich Worlds, Lighting, Bloom/DOF & Camera Arsenal** | [references/world-and-cinematography.md](references/world-and-cinematography.md) | `templates/engine/stage_core.js` |
-| **2D / 2.5D / 3D Technical Recipes & HyperFrames Rules** | [references/dimensions-2d-25d-3d.md](references/dimensions-2d-25d-3d.md) | `templates/engine/stage_2d_25d.js`, `templates/*` |
-| **Short-Form (9:16) vs Long-Form (16:9) Blueprints** | [references/format-blueprints.md](references/format-blueprints.md) | `templates/short-form-9x16/`, `templates/long-form-16x9/` |
-| **Two-Tier Voice (Qwen3-TTS / Kokoro), Rhubarb, WhisperX, Foley & Mix** | [references/audio-and-voice-pipeline.md](references/audio-and-voice-pipeline.md) | `scripts/voice_engine.py`, `scripts/audio_pipeline.py` |
-| **Impeccable Design Craft & High-CTR Thumbnails** | [references/design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md) | `templates/engine/captions_hud.js` |
+| **`V1` — Comic-Pop 3D** | Bold ink-outlined 3D, vivid punchy comic characters & lively rooms (super fast even on Lite laptops; `9:16` or `16:9`) | [modes/v1-comic-3d.md](modes/v1-comic-3d.md) |
+| **`V2` — Cinema 3D / Soft Film** | Peak animated-film quality: PMREM lighting, satin skin, sculpted hair/hoodies, neon glow, rain/volumetrics, story HUD (`9:16` or `16:9`) | [modes/v2-cinema-3d.md](modes/v2-cinema-3d.md) |
+| **`V3` — Flat-Toon Hybrid 2.5D** | Flat 2D ink-outlined stick-cartoon characters (`flat_toon`, 360° turnarounds, sitting, pop-in marks) inside sunlit 3D worlds + clean 1–2 word outlined captions (`9:16` or `16:9`) | [modes/v3-flat-hybrid.md](modes/v3-flat-hybrid.md) |
+| **`V4` — 100% Reference Clone** | **AUTO-SELECTED** whenever the user sends ANY reference character picture or video! Dissects & matches 100% of character (360°), surroundings, animation, captions, voiceover & story rhythm | [modes/v4-reference-clone.md](modes/v4-reference-clone.md) |
+
+- **Auto-V4 Rule:** If the user uploads a character picture, sheet, or video link, **immediately activate `V4`** and run `python scripts/analyze_reference.py --input <file> --out-dir <dir>/ref_dna`.
+- **Smart Kickoff (No Image/Video Uploaded):** If the user gives only a story/topic (e.g., *"make a video story of this"*), propose a tight 4-line creative pitch (original hook + twist, recommended `V1`/`V2`/`V3` mode + `9:16` or `16:9`, and customizable character look) so they can reply **"go"** or swap modes in one sentence.
+- **Character Freedom & Original Story Mandate:** Never lock the user to one copied look; always write a **100% original plot** with a 2-second hook and punchy twist.
 
 ---
 
-## The 6-Phase Studio Production Workflow
+## Shared Studio Playbooks (Load Only When Needed)
 
-### Phase 1 — Script, Cast & Shot Sheet (`script.json`)
-- Read [references/format-blueprints.md](references/format-blueprints.md).
-- Lock all narrator/character lines, acting `instruct` directions, **20–28+ cuts** (Short-Form) or **120–220+ cuts** (Long-Form), expressions, and **40–60+ / 200–350+ foley SFX cues** in `script.json`.
-
-### Phase 2 — Offline Voice, Lip-Sync, Word Timing, Foley & Broadcast Audio Mix
-- Read [references/audio-and-voice-pipeline.md](references/audio-and-voice-pipeline.md).
-- Run `audio_pipeline.py` via the GrabityMan `.venv` Python:
-  - Uses **Qwen3-TTS 1.7B CustomVoice** (`aiden` / `ryan` native-English narrators — strictly banning stiff non-English presets for English narration; always `unload()` before WhisperX!) in **Full Studio** mode, OR **Kokoro ONNX** in **Lite Laptop** mode.
-  - Extracts **Rhubarb Lip Sync v1.13.0** (`A–H`, `X`) visemes, aligns active-word captions (**WhisperX** CUDA or clean proportional fallback), scores dense pitch-varied foley SFX, sidechain-ducks local royalty-free BGM (`sidechaincompress`), and masters to `-18 LUFS` broadcast loudness (`audio_master.wav` + `audio_timeline.json`).
-- **Audition the opening narrator `.wav`** via `read_file` before final mix to verify lively, crisp storytelling quality.
-
-### Phase 3 — Build Scene, Characters & Dynamic Cinematography
-- Read [references/character-archetypes.md](references/character-archetypes.md), [references/world-and-cinematography.md](references/world-and-cinematography.md), and [references/dimensions-2d-25d-3d.md](references/dimensions-2d-25d-3d.md).
-- Scaffold the composition from the matching starter in `templates/` (`starter-2d-25d`, `short-form-9x16`, or `long-form-16x9`).
-- For 3D projects, ALWAYS copy **both** `three.module.js` and `three.core.js` from `~/.grabityman/node_modules/three/build/` into the project's `lib/` folder alongside the needed engine modules (`stage_core.js`, `character_kit.js`, `face_and_textures.js`, `captions_hud.js`).
-- Dress every surrounding richly (textured floors/walls, architectural trim, detailed props, animated secondary motion — drifting clouds, lamps, dust motes, flags, smoke) and choreograph varied camera angles (`camDroneSweep`, `camCrashZoom`, `camDollyZoom`, `camWhipPan`, `camDynamicOrbit` or 2.5D parallax moves).
-
-### Phase 4 — Sequential Automated Lint & Visual Snapshot QA (NEVER SKIP)
-- **NEVER run `check` and `snapshot` concurrently!** Run them sequentially via `~/.grabityman/node_modules/.bin/hyperframes`:
-  ```bash
-  hyperframes check --json > check_report.json 2>&1 && hyperframes snapshot --at <cut_midpoints>
-  ```
-- Confirm `0` errors in `check_report.json` and visually inspect EVERY generated `contact-sheet-*.jpg` via `read_file` against the **Zero-Defect QA Gate** below. Fix any clipping, occlusion, moonwalking, owl-neck, or caption overlap and re-verify before rendering.
-
-### Phase 5 — Full HD Render & Audio/Stream Verification
-- Render at `30 fps` (`1080×1920` or `1920×1080`):
-  ```bash
-  hyperframes render --fps 30 --quality looks -o output/final_video.mp4
-  ```
-- Run the automated pre-delivery QA verifier and visually inspect the decoded 4×4 contact sheet via `read_file`:
-  ```bash
-  python scripts/qa_gate.py --video output/final_video.mp4 --format <9:16|16:9>
-  ```
-
-### Phase 6 — Impeccable Design Polish, Cinematic Multi-Style Thumbnails & Delivery Pack
-- Read [references/design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md).
-- Apply the **Impeccable craft floor** to all captions/HUD overlays (and run `impeccable detect` if installed -> `0 anti-patterns found`).
-- **MANDATORY Cinematic Thumbnail Generation:** Generate viral Short-Form (`9:16`, `1080×1920`) or Long-Form (`16:9`, `1280×720`) thumbnails via **`image-generator`** in **painted-3D movie-poster quality** (rich textures, dramatic warm-vs-cool rim lighting, f/1.8 bokeh depth, expressive faces, concise 0–5 word high-contrast title) — NEVER flat primitive Canvas drawings or raw viewport dumps, and NEVER locked into one single template (pick from the 8+ high-CTR archetypes in `design-craft-and-thumbnails.md`). Visually inspect every thumbnail via `read_file` for zero typos and exact character continuity before delivery.
+| Shared Pillar | Playbook | Built-In Tool / Script |
+|---|---|---|
+| **Short-Form (`9:16`) & Long-Form (`16:9`) Blueprints** | [references/format-blueprints.md](references/format-blueprints.md) | `scripts/scaffold_project.py` |
+| **Voice (Qwen3-TTS / Kokoro), Parallel Rhubarb, WhisperX & Foley** | [references/audio-and-voice-pipeline.md](references/audio-and-voice-pipeline.md) | `scripts/audio_pipeline.py`, `scripts/voice_engine.py` |
+| **Character Archetypes & 4 Physical QA Laws** | [references/character-archetypes.md](references/character-archetypes.md) | `templates/engine/character_kit.js`, `face_and_textures.js` |
+| **Flat 2D `flat_toon` API, 360° Turnarounds & Hybrid Bridge** | [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md) | `templates/engine/stage_2d_25d.js`, `flat_3d_bridge.js` |
+| **Rich Worlds, Lighting & Camera Arsenal** | [references/world-and-cinematography.md](references/world-and-cinematography.md) | `templates/engine/stage_core.js` |
+| **Impeccable Craft Floor & Multi-Style Painted-3D Thumbnails** | [references/design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md) | `templates/engine/captions_hud.js` + `image-generator` |
 
 ---
 
-## Non-Negotiable Red Flags & Zero-Defect Checklist
+## The 6-Phase Turbo Studio Workflow
 
-| Red Flag / Failure Mode | Mandatory Fix |
-|---|---|
-| Silent downloads without asking the user | STOP at Gate 0 — state Lite (`~1.5 GB`) vs Full (`~10 GB`) + safety notice and get explicit confirmation first |
-| Forcing one fixed character look on the user | Honor the user's requested archetype (stickman, silhouette/"blackman", 2D comic, 3D noodle, 3D organic, custom) |
-| Moonwalking or sideways sliding feet | Always align `faceDirection(dx, dz)` / 2D `facing` with actual displacement velocity |
-| 180° owl-neck backward head twist | Clamp head yaw to `±0.65 rad` (`±37°`) via `lookHeadAtWorldTarget` or move camera/turn body |
-| Aimed prop/beam/eyes missing their target | Always compute world-space aim via `aimPropAtWorldTarget(side, worldPos)` |
-| Sleeping character standing upright with open eyes | Always use `poseSleep(t, "lying" | "slumped")` with `blink = 1.0` closed eyelids |
-| Bare walls, empty skies, or static lifeless world | Add illustrated textures, props, `buildSkyDome`, animated secondary motion (clouds/glow/dust/smoke) |
-| Z-fighting, flickering, or furniture clipping | Keep `>= 0.03` surface separation, `shadow.normalBias = 0.032`, `PCFShadowMap`, verify walk paths |
-| Sparse SFX or monotonous sine-wave BGM | Score 40–60+ (short) / 200–350+ (long) pitch-varied foley cues + real multi-instrument sidechain-ducked BGM |
-| Delivering without inspecting frames or audio | ALWAYS inspect `contact-sheet-*.jpg`, decoded 4×4 QA sheet, opening voice WAV, and thumbnail PNG via `read_file` |
+1. **Phase 1 — Mode Lock & Script (`script.json`):** Lock mode (`V1`/`V2`/`V3`/`V4` — run `analyze_reference.py` first if `V4`), original story beats, theatrical acting `instruct` cues, shot list (`20–28+` cuts Short / `120–220+` cuts Long), and dense foley SFX (`40–60+` Short / `200–350+` Long).
+2. **Phase 2 — Turbo Parallel Audio Master:** Run `audio_pipeline.py` (uses `Qwen3-TTS 1.7B CustomVoice` in Full Studio / `Kokoro ONNX` in Lite, parallel FFmpeg + Rhubarb lip-sync, WhisperX alignment, incremental line cache, sidechain-ducked BGM, `-16.8 LUFS` master). Audition the opening line WAV via `read_file`.
+3. **Phase 3 — Instant Scaffold & Scene Build:** Run `scaffold_project.py --mode <v1|v2|v3|v4> --format <9:16|16:9> --out <dir>`, register `window.__timelines[id]` + `registerScene`, dress rich surroundings, choreograph multi-angle cameras, and wire active captions (`viral_clean` for `9:16` / `V3` or `box` for `16:9`). In `V3`/`V4` with flat references, inspect a 360° `drawTurnaround` proof first.
+4. **Phase 4 — Sequential Lint & Visual Snapshot QA (NEVER CONCURRENT):** Run `hyperframes check --json > check_report.json 2>&1 && hyperframes snapshot --at <cut_midpoints>`, confirm `0` errors, and visually inspect `contact-sheet.jpg` via `read_file` (fix any clipping, occlusion, moonwalk, or caption overlap).
+5. **Phase 5 — Full HD Render & Automated QA Gate:** Run `hyperframes render --fps 30 --quality looks -o output/final_video.mp4`, run `python scripts/qa_gate.py --video output/final_video.mp4 --format <9:16|16:9>`, and inspect the decoded 4×4 QA contact sheet via `read_file`.
+6. **Phase 6 — Impeccable Polish & Viral Painted-3D Thumbnails:** Enforce the Impeccable craft floor (`impeccable detect` when installed) and generate high-CTR painted-3D movie-poster thumbnails (`9:16` or `16:9`) via `image-generator` (never flat primitive Canvas drawings, never one locked template). Inspect every thumbnail via `read_file` for zero typos and character continuity before delivery.
+
+---
+
+## Non-Negotiable Zero-Defect Checklist
+
+- **Gate 0 Confirmation:** Always ask Lite (`~1.5 GB`) vs Full (`~10 GB`) + safety notice before downloading.
+- **Zero Style Bleed / V4 Fidelity:** Never turn a flat 2D reference into chibi or 3D; match reference character, world, captions, voiceover & pacing 100%.
+- **Physical Consistency:** Zero moonwalking, head yaw clamped `±37°`, true world-space aiming, realistic sitting/sleeping poses, `>= 0.03` surface separation.
+- **Visual & Audio Proof Always:** Never deliver without inspecting `contact-sheet.jpg`, decoded 4×4 QA sheet, opening voice WAV, and thumbnail PNG via `read_file`.

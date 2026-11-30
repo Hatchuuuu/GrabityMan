@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>__TITLE__ — V2 Cinema 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: __WIDTH__px; height: __HEIGHT__px; overflow: hidden; background: #0c1222; }
+    #root { position: relative; width: __WIDTH__px; height: __HEIGHT__px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="grabityman-v2-cinema" data-start="0" data-duration="10" data-width="__WIDTH__" data-height="__HEIGHT__" data-fps="30">
+    <!-- Add <audio id="master-audio" class="clip" data-start="0" data-duration="10" src="./audio/audio_master.wav"></audio> once audio_pipeline.py runs -->
+    <div id="stage" data-layout-allow-overflow style="position:absolute;inset:0;width:__WIDTH__px;height:__HEIGHT__px;"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./lib/three.module.js";
+    import { createStage, addFilmLights, buildSkyDome, camDroneSweep, camDollyZoom, registerScene, sampleBlink } from "./lib/stage_core.js";
+    import { GrabityCharacter, buildGlowGadgetProp } from "./lib/character_kit.js";
+    import { makeBrickTileTexture, makeTileFloorTexture } from "./lib/face_and_textures.js";
+    import { createOverlayUI } from "./lib/captions_hud.js";
+
+    const FORMAT = "__FORMAT__";
+    const stageEl = document.getElementById("stage");
+    const { scene, camera, renderer } = createStage(stageEl, {
+      format: FORMAT,
+      renderStyle: "film",
+      dofEnabled: false,
+      bloomStrength: 0.68,
+      bloomThreshold: 0.76,
+      envPreset: "studio_warm",
+      bgColor: 0x0e1629,
+    });
+    addFilmLights(scene);
+    scene.add(buildSkyDome(0x090f20, 0x162442, 0x2b3656));
+
+    // Cinema Street / Corridor Environment
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 0.2, 16),
+      new THREE.MeshStandardMaterial({ map: makeTileFloorTexture("#253447", "#3b4c63", 8), roughness: 0.42, metalness: 0.12 })
+    );
+    floor.position.y = -0.1; floor.receiveShadow = true; scene.add(floor);
+
+    const wallL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 6.5, 16),
+      new THREE.MeshStandardMaterial({ map: makeBrickTileTexture("#6e3b2e", "#4f281f", "#e8b44c", 6, 3), roughness: 0.82 })
+    );
+    wallL.position.set(-3.2, 3.2, -1); wallL.receiveShadow = true; scene.add(wallL);
+
+    const wallR = wallL.clone();
+    wallR.position.x = 3.2;
+    scene.add(wallR);
+
+    // Neon glowing street sign
+    const neonSign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.55, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 2.2, roughness: 0.2 })
+    );
+    neonSign.position.set(1.9, 2.75, -3.2);
+    scene.add(neonSign);
+
+    // Organic Animated-Film 3D Hero + Glowing Gadget
+    const hero = new GrabityCharacter({
+      archetype: "organic_3d",
+      outfit: "zip_hoodie",
+      bodyColor: 0xe6ae1c,
+      hairColor: 0x6b4322,
+      headgear: "hair_swept",
+      eyeStyle: "standard",
+    });
+    hero.root.position.set(0, 0, 0.2);
+    scene.add(hero.root);
+
+    const gadget = buildGlowGadgetProp(0x38bdf8);
+    gadget.position.set(0.38, 1.05, 0.55);
+    scene.add(gadget);
+
+    const ui = createOverlayUI(stageEl, {
+      format: FORMAT,
+      captionStyle: FORMAT === "9:16" ? "viral_clean" : "box",
+    });
+
+    function renderAtTime(t) {
+      hero.updateFace({ expr: t > 4.5 ? "shocked" : "worried", viseme: "B", blink: sampleBlink(t), blush: true, sweat: t > 4.5 });
+      hero.poseIdle(t);
+      if (t < 4.5) {
+        camDroneSweep(camera, [0, 1.35, 0.2], t / 4.5, FORMAT === "9:16" ? 4.9 : 3.9);
+      } else {
+        camDollyZoom(camera, [0, 1.38, 0.2], Math.min(1, (t - 4.5) / 3.5), 4.0, 2.6);
+      }
+      renderer.render(scene, camera);
+      ui.setHudBadge("COUNTDOWN ACTIVE", "11:17 PM • PLATFORM ZERO", 1.0, t > 4.5);
+      ui.setSubtitle({ speaker: "hero", text: "V2 Cinema 3D studio lighting ready.", start: 0, end: 10 }, t);
+    }
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["grabityman-v2-cinema"] = { seek(sec) { renderAtTime(sec); } };
+    registerScene(renderAtTime);
+  </script>
+</body>
+</html>

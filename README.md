@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/gm-hero-v2.png" alt="GrabityMan — 2D, 2.5D, 3D & Stickman Animation Studio for Antigravity" width="100%" />
+  <img src="./assets/gm-hero-v2.png" alt="GrabityMan — 4-Mode 2D, 2.5D, 3D & Stickman Animation Studio for Antigravity" width="100%" />
 </div>
 
 <br />
@@ -18,7 +18,39 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 <br />
 
-## Any Cast. Any Dimension.
+## 4 Studio Modes — Short-Form (9:16) & Long-Form (16:9)
+
+<div align="center">
+  <img src="./assets/gm-modes-v4.png" alt="GrabityMan 4 Studio Modes — V1 Comic-Pop 3D, V2 Cinema 3D, V3 Flat-Toon Hybrid 2.5D, and V4 100% Reference Clone" width="100%" />
+</div>
+
+<br />
+
+## High-CTR Multi-Style Thumbnails (9:16 & 16:9)
+
+<div align="center">
+  <img src="./assets/gm-thumbnails-v4.png" alt="GrabityMan Multi-Style Short-Form and Long-Form Painted-3D Sample Thumbnails" width="100%" />
+</div>
+
+<br />
+
+## Major Studio Features
+
+| Feature | What You Get Out of the Box |
+|---|---|
+| **4 Dedicated Studio Modes (`V1–V4`)** | Switch cleanly between **V1 Comic-Pop 3D**, **V2 Cinema 3D**, **V3 Flat-Toon Hybrid 2.5D** (flat stick-cartoon cast inside sunlit 3D worlds), or **V4 Reference Clone** — zero accidental style bleed. |
+| **100% Reference Image & Video Cloning (`V4`)** | Drop any character drawing, character sheet, or reference clip — GrabityMan automatically dissects its **character 360° views, lighting, surroundings, cut rhythm, captions, and voiceover energy** and builds a 100% original story in that exact style. |
+| **360° Flat Character Motion & Emotion Marks** | Smooth `0° → 360°` turnarounds (front, 3/4, side profile, back view), natural walking, running, sitting on real 3D stools/benches, auto-blinking, and 8 pop-in cartoon emotion marks (`!`, `?`, sweat drops, hearts, anger vein, lightbulb, sparkles, `ZZZ`). |
+| **Turbo Parallel Production Engine** | Instant project scaffolding, multi-core parallel audio & lip-sync processing, and smart incremental caching (editing a line skips re-generating unchanged lines) — **maximum speed with zero quality loss**. |
+| **Short-Form (`9:16`) & Long-Form (`16:9`)** | Built for viral TikTok / Reels / YouTube Shorts (`1080×1920`, 30–90s) AND widescreen YouTube episodes (`1920×1080`, 3–12 min) with clean viral outlined captions or broadcast subtitle bars. |
+| **Expressive Voice Acting, Lip-Sync & Dense Foley** | Natural offline storytelling voice acting, frame-accurate mouth lip-sync, `40–350+` layered foley sound effects, and background music that ducks automatically under every spoken word. |
+| **Zero-Mention Automatic Activation** | Once installed (globally or in a single folder), just ask naturally (*"make a video story about..."*) — no need to type skill names, while staying completely invisible during regular coding or schoolwork. |
+| **Automated Quality Gate & Viral Covers** | Every render passes stream, loudness, framing, physical consistency (zero moonwalking, zero clipping, natural poses), and visual frame QA before delivery — paired with multi-style painted-3D thumbnails. |
+| **Works on Any Laptop (`~1.5 GB`) or GPU PC (`~10 GB`)** | Runs 100% locally offline on Windows, macOS, and Linux — **zero paid API keys, zero viruses, 100% official open-source runtimes**. |
+
+<br />
+
+## Any Cast. Zero Copied Templates.
 
 <div align="center">
   <img src="./assets/gm-cast-v2.png" alt="GrabityMan Character Lookbook — 2D Rim-Lit Shadow, 2D Hand-Inked Chibi, 3D Noir Detective, and 3D Animated Film" width="100%" />
@@ -28,12 +60,12 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 ## Just Ask Naturally — Activates Automatically
 
-Once installed (globally or inside a project folder), **you never need to type "use GrabityMan" or call the skill manually**. Just ask Antigravity to make any video story and GrabityMan takes over automatically:
+Once installed, **you never need to type "use GrabityMan"**. Just describe your idea (or drop a reference image/video):
 
-- **Short-Form Story (9:16):** *"Make me a 50-second vertical video story about a student whose shadow walks away during an exam — crimson hoodie shadow hero, fast cuts, full SFX, and a viral cover."*
-- **Chibi Storytime Comedy (9:16):** *"Animate a funny 45-second hand-inked chibi flat-cap video about being late to class while chaos unfolds outside."*
-- **Long-Form Mystery Episode (16:9):** *"Create a 5-minute 3D animated-film mystery featuring an orange hoodie hero and a fedora shadow detective across two colliding worlds — plus a YouTube thumbnail."*
-- **Classic Stickman Explainer (16:9):** *"Make a 2-minute 2D stickman video explaining how gravity bends light for my class presentation."*
+- **V1 Comic-Pop Short (9:16):** *"Make a funny 45-second V1 comic-pop vertical video about a student renting a haunted apartment for \$10 a month — bold outlines, fast cuts, and a viral cover."*
+- **V2 Cinema 3D Episode (16:9):** *"Create a 5-minute V2 3D animated-film mystery on a rainy midnight street with glowing neon signs, expressive narration, and a YouTube thumbnail."*
+- **V3 Flat-Toon Hybrid Short (9:16):** *"Make a 50-second V3 flat stick-cartoon video inside a sunlit 3D chemistry lab where a potion goes wrong — 360° panic spin, sitting punchline, clean outlined captions."*
+- **V4 Reference Clone (Attach Any Pic or Clip):** *"Use this character image and match the exact style of this reference video to tell an original 60-second comedy story."*
 
 <br />
 
@@ -42,19 +74,19 @@ Once installed (globally or inside a project folder), **you never need to type "
 <details>
 <summary><strong>Do I have to mention "GrabityMan" every time I want a video?</strong></summary>
 <br />
-No! GrabityMan registers an automatic routing rule during setup (globally across all workspaces, or inside a single folder if you prefer local install). Whenever you ask for any animated video, video story, short, Reel, TikTok, YouTube episode, or video thumbnail, it activates automatically — while staying completely out of the way for normal coding or schoolwork.
+No! GrabityMan registers an automatic routing rule during setup (globally across all workspaces, or inside a single folder if you prefer local install). Whenever you ask for any animated video, video story, short, Reel, TikTok, YouTube episode, or video thumbnail — or attach a reference character/clip — it activates automatically, while staying completely out of the way for normal coding or schoolwork.
 </details>
 
 <details>
 <summary><strong>Does it work on a regular laptop without a gaming GPU?</strong></summary>
 <br />
-Yes. Choose <strong>Lite Laptop (~1.5 GB)</strong> when Antigravity prompts you during setup — it runs smoothly on standard Windows, macOS, and Linux laptops. PCs with an NVIDIA GPU (6 GB+ VRAM) can pick <strong>Full Studio (~10 GB)</strong> for peak voice acting and full GPU shaders.
+Yes. Choose <strong>Lite Laptop (~1.5 GB)</strong> when Antigravity prompts you during setup — it runs smoothly on standard Windows, macOS, and Linux laptops (CPU only, zero gaming GPU required) and still renders Full HD 1080p MP4s with neural voiceover, lip-sync, foley SFX, and captions. PCs with an NVIDIA GPU (6 GB+ VRAM) can pick <strong>Full Studio (~10 GB)</strong> for peak expressive voice acting and full GPU cinema shaders.
 </details>
 
 <details>
 <summary><strong>Will my characters or thumbnails look copied from someone else?</strong></summary>
 <br />
-Never. GrabityMan never locks you to one character look or one thumbnail layout — describe any cast, genre, and hook style you want, and every story is written 100% original.
+Never. GrabityMan never locks you to one character look or one thumbnail layout — describe any cast, mode, and hook style you want (or upload your own reference in V4), and every story is written 100% original.
 </details>
 
 <details>
