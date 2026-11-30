@@ -39,6 +39,6 @@ All modules live in `./lib/` after `scaffold_project.py`. Always register `windo
 - `addSunbeamShafts(scene, { count:3, color:0xffe6a8, opacity:0.14, origin:[-2.1,3.1,-1.6], angleZ:-0.46 })`
 
 ## 6. `captions_hud.js` & `audio/timeline_data.js`
-- `const ui = createOverlayUI(container, { format:"9:16"|"16:9", captionStyle:"viral_clean"|"box", speakers })`
+- `const ui = createOverlayUI(container, { format:"9:16"|"16:9", captionStyle:"viral_clean"|"box", wordsPerBeat, speakers })` *(defaults to `"viral_clean"` on ALL modes & formats — bold white + thick black outline, zero box: **1 word only** on `9:16`, **1–2 words** on `16:9`)*
   - `ui.setSubtitle(line, t, words)` · `ui.setHudBadge(label, value, alpha, urgent)` · `ui.setChapter(act, title, alpha)` · `ui.setFadeBlack(a)` · `ui.setFlash(a, hex)`
 - **Audio sync (zero JSON paste!):** `import { TIMELINE, sampleTimeline } from "./audio/timeline_data.js";` → `const { line, viseme } = sampleTimeline(t);`

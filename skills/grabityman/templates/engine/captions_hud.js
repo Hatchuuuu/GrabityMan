@@ -15,8 +15,9 @@ function escapeHtml(s) {
 export function createOverlayUI(container, opts = {}) {
   const format = opts.format || "16:9";
   const isVertical = format === "9:16";
-  const captionStyle = opts.captionStyle || (isVertical ? "viral_clean" : "box");
+  const captionStyle = opts.captionStyle || "viral_clean";
   const isViralClean = captionStyle === "viral_clean";
+  const maxWordsPerBeat = opts.wordsPerBeat || (isVertical ? 1 : 2);
   const speakerMeta = opts.speakers || {
     narrator: { label: "", hi: "#38bdf8", border: "rgba(56,189,248,0.48)" },
     hero: { label: "HERO", hi: "#fbbf24", border: "rgba(251,191,36,0.52)" },
@@ -29,13 +30,13 @@ export function createOverlayUI(container, opts = {}) {
   wrap.style.cssText =
     "position:absolute;inset:0;pointer-events:none;font-family:'Arial Black','Outfit','Montserrat',system-ui,sans-serif;overflow:hidden;z-index:10;";
 
-  // Safe-zone caption bar: viral_clean (no box, bold outlined 1-2 words at lower-center) OR classic studio box
+  // Safe-zone caption bar: viral_clean (default on ALL modes & formats — zero box, bold white + thick black outline: 1 word on 9:16, 1-2 words on 16:9) OR opt-in studio box
   const subRow = document.createElement("div");
   subRow.setAttribute("data-layout-allow-overflow", "");
   subRow.style.cssText = isViralClean
     ? (isVertical
         ? "position:absolute;left:48px;right:48px;bottom:485px;display:flex;justify-content:center;pointer-events:none;"
-        : "position:absolute;left:96px;right:96px;bottom:96px;display:flex;justify-content:center;pointer-events:none;")
+        : "position:absolute;left:96px;right:96px;bottom:86px;display:flex;justify-content:center;pointer-events:none;")
     : (isVertical
         ? "position:absolute;left:48px;right:48px;bottom:340px;display:flex;justify-content:center;pointer-events:none;"
         : "position:absolute;left:96px;right:96px;bottom:46px;display:flex;justify-content:center;pointer-events:none;");
@@ -45,13 +46,13 @@ export function createOverlayUI(container, opts = {}) {
   subBox.style.cssText = isViralClean
     ? (isVertical
         ? "max-width:92%;padding:0 12px;background:transparent;text-align:center;color:#ffffff;" +
-          "font-family:'Arial Black','Impact','Outfit',sans-serif;font-weight:900;font-size:74px;line-height:1.08;letter-spacing:-0.015em;" +
-          "-webkit-text-stroke:16px #0b0b0f;paint-order:stroke fill;" +
+          "font-family:'Arial Black','Impact','Outfit',sans-serif;font-weight:900;font-size:78px;line-height:1.08;letter-spacing:-0.015em;" +
+          "-webkit-text-stroke:17px #0b0b0f;paint-order:stroke fill;" +
           "filter:drop-shadow(0 6px 14px rgba(0,0,0,0.68));opacity:0;transform-origin:center center;"
-        : "max-width:82%;padding:0 12px;background:transparent;text-align:center;color:#ffffff;" +
-          "font-family:'Arial Black','Impact','Outfit',sans-serif;font-weight:900;font-size:56px;line-height:1.12;letter-spacing:-0.015em;" +
-          "-webkit-text-stroke:12px #0b0b0f;paint-order:stroke fill;" +
-          "filter:drop-shadow(0 5px 12px rgba(0,0,0,0.65));opacity:0;transform-origin:center center;")
+        : "max-width:86%;padding:0 12px;background:transparent;text-align:center;color:#ffffff;" +
+          "font-family:'Arial Black','Impact','Outfit',sans-serif;font-weight:900;font-size:62px;line-height:1.10;letter-spacing:-0.015em;" +
+          "-webkit-text-stroke:14px #0b0b0f;paint-order:stroke fill;" +
+          "filter:drop-shadow(0 5px 12px rgba(0,0,0,0.66));opacity:0;transform-origin:center center;")
     : (isVertical
         ? "max-width:92%;padding:14px 26px;background:rgba(8,11,22,0.84);border-radius:16px;text-align:center;" +
           "color:#f8fafc;font-weight:900;font-size:48px;line-height:1.18;letter-spacing:-0.01em;" +
@@ -119,7 +120,7 @@ export function createOverlayUI(container, opts = {}) {
         }
       }
 
-      // Viral Clean mode: punchy 1–2 crisp bold white outlined words at a time (zero card box!)
+      // Viral Clean mode: bold white outlined words (zero card box — 1 word only on 9:16 Shorts, 1-2 words on 16:9 Long-Form)
       if (isViralClean) {
         const cleanTokens = tokens.filter((tk) => tk !== "—" && tk !== "-");
         if (!cleanTokens.length) {
@@ -141,12 +142,17 @@ export function createOverlayUI(container, opts = {}) {
             wordAge = Math.max(0, tScene - segWords[Math.min(best, segWords.length - 1)].start);
           }
         }
-        // Group into tight 1–2 word beats (short words pair cleanly; long/exclamation words stand solo!)
+        // Short-Form (9:16): strictly 1 word at a time. Long-Form (16:9): tight 1-2 word beats.
         const chunks = [];
         for (let i = 0; i < cleanTokens.length; ) {
           const cur = cleanTokens[i];
           const nxt = cleanTokens[i + 1];
-          const solo = cur.length >= 7 || /[!?.,]$/.test(cur) || !nxt || (cur.length + nxt.length > 11);
+          const solo =
+            maxWordsPerBeat <= 1 ||
+            cur.length >= 7 ||
+            /[!?.,]$/.test(cur) ||
+            !nxt ||
+            cur.length + nxt.length > 12;
           if (solo) {
             chunks.push({ start: i, end: i + 1, text: cur });
             i += 1;

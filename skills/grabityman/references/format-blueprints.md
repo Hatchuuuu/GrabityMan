@@ -17,7 +17,7 @@ Every GrabityMan project adapts its pacing, framing, narration density, audio sc
 | **Voice Structure** | Fast punchy Narrator + 1–2 lively characters | Charismatic Storyteller Narrator + expressive multi-character banter (zero 5–10s dead silences!) |
 | **Foley & SFX Density** | **40–60+ synced SFX cues** | **200–350+ synced SFX cues** |
 | **BGM Strategy** | Upbeat/mood-matched local royalty-free loop sidechain-ducked | Multiple distinct evolving multi-instrument scores per act (mystery, chase, climax, resolution) |
-| **Captions & HUD** | Huge bold active-word captions (`48px`, rolling 4–6 words) positioned at `bottom: 340px` above mobile UI | Crisp wide active-word subtitles (`36px`, `bottom: 46px`) + optional speaker tags, Act stingers, countdown/clue HUD |
+| **Captions & HUD** | Bold white black-outlined `viral_clean` captions (zero box, **1 word only**, `78px`, `bottom: 485px` above mobile UI) | Bold white black-outlined `viral_clean` captions (zero box, **1–2 words**, `62px`, `bottom: 86px`) + optional Act stingers & story-native countdown/clue HUD |
 | **Scene Architecture** | Single unified HyperFrames composition | Modular scene chunks (`scene_01.html` .. `scene_N.html`, ~45–75s each) stitched cleanly via FFmpeg |
 | **Thumbnail / Cover** | `1080×1920` Vertical Cover (`Episode` + `Clean` variants) | `1280×720` High-CTR Cinematic YouTube Thumbnail |
 

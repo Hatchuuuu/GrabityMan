@@ -61,6 +61,7 @@ description: >-
 
 ## Non-Negotiable Quality Laws
 - **Zero Watermarks / Zero Mode Badges:** NEVER draw corner labels (`V1`–`V4`, `"COMIC-POP 3D"`, `"100% FLAT CLONE"`, `"GrabityMan"`) on official videos (story-native HUDs only).
+- **Unified Viral Captions:** Use `captionStyle: "viral_clean"` across ALL modes & formats (bold white + thick black outline, zero box — **1 word only** on `9:16` Shorts, **1–2 words** on `16:9` Long-Form; V4 overrides only if reference differs).
 - **Zero Style Bleed / V4 Fidelity:** Never turn a flat 2D reference into chibi or 3D; honor uploaded reference 100%.
 - **Physical Consistency:** Zero moonwalking (`faceDirection`), head yaw clamped `±37°`, world-space prop aiming, true sitting/sleeping poses, `>= 0.03` surface separation.
 - **Visual & Audio Proof Always:** Always inspect `contact-sheet.jpg`, decoded 4×4 `qa_sheet`, opening voice WAV, and thumbnail PNG via `read_file`.
