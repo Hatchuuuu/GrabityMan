@@ -110,3 +110,19 @@ stage.drawCharacter2D({
 | Gamer (headphones) | `...FLAT_PRESETS.gamer` |
 | King / royal | `...FLAT_PRESETS.king` |
 | Alien / robot / cat / custom | Start from nearest preset (`headColor: "#7ed957"` alien, `shades: true` robot visor, etc.) + draw ears/antennae/tail cleanly in `extras(ctx, info)` with identical `ink` & `LW` so they rotate cleanly in 360°! |
+
+---
+
+## 5. Viral Hybrid 2.5D Cinema Mode (Flat Stick-Cartoon Characters inside Real Sunlit 3D Worlds!)
+
+When the user wants viral **Ricks-Clips / Paint-Meets-3D Cinema** quality (flat 2D ink-outlined stick-cartoon characters living inside a rich, warm, textured 3D world with real sunlight shafts, floor shadows, camera moves, punchy storyteller voiceover, and clean 1–2 word outlined captions):
+
+1. **Real 3D Sunlit World (`stage_core.js` + `flat_3d_bridge.js`):**
+   - Build the room/street/lab in **Three.js** with rich procedural wood plank floors, damask/tiled walls, wainscoting, hanging glowing pendant lights + soft bloom, real 3D desks/counters/stools/chalkboards/bottles, and slanted volumetric window sunbeams (`addSunbeamShafts(scene)`).
+2. **2D Flat Stick-Cartoon Cast Mounted in 3D (`createFlatCharacterIn3D`):**
+   - Render the user's flat 2D reference character onto a `1024×1024` alpha-cutout Three.js plane (`flat_3d_bridge.js`) with **`limbStyle: "stick_thin"`, `torsoShape: "capsule"`, `ambientShade: true`** (sleek thin stick arms & legs with ball fists + subtle cool ambient edge shading so the 2D character sits naturally inside 3D lighting while staying **100% 2D flat hand-inked**, casting real 3D shadows on the sunlit floorboards, sitting on real 3D stools, and standing behind real 3D counters!).
+3. **Clean Viral Captions (`captions_hud.js` → `captionStyle: "viral_clean"` — default on `9:16`):**
+   - **Zero dark card box!** Bold heavy white sans-serif (`Arial Black`, thick solid black outline + drop shadow), **1–2 punchy words at a time** popping smoothly in the lower-center safe zone.
+4. **Theatrical Storyteller Voiceover (`Qwen3-TTS 1.7B CustomVoice` when Full Studio is available):**
+   - Always use **`--engine qwen_custom`** (or `auto`) in Full Studio mode with lively, expressive storytelling `instruct` cues (`"Energetic, witty, fast-paced viral storyteller with crisp pitch emphasis"`), tight `0.08–0.22s` inter-line pacing, rich layered foley SFX, sidechain-ducked upbeat BGM, and `-16.8 LUFS` punchy broadcast mastering!
+

@@ -439,6 +439,9 @@ export class Stage2D {
     const hairCol = opts.hairColor || "#15161c";
     const bighead = shape === "bighead";
     const stick = outfit === "none";
+    const thinLimbs = stick || opts.limbStyle === "stick_thin";
+    const capsuleTorso = opts.torsoShape === "capsule";
+    const ambientShade = opts.ambientShade ?? false;
     const headW = shape === "square" ? 62 : bighead ? 74 : 60;
     const headH = shape === "square" ? 58 : bighead ? 70 : shape === "egg" ? 66 : 56;
     const squash = opts.squash ?? 1;
@@ -470,10 +473,12 @@ export class Stage2D {
 
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = "rgba(10,12,24,0.22)";
-    ctx.beginPath();
-    ctx.ellipse(0, 4, (50 * (0.78 + 0.22 * ac)) * scale, 10 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (opts.groundShadow !== false) {
+      ctx.fillStyle = "rgba(10,12,24,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(0, 4, (50 * (0.78 + 0.22 * ac)) * scale, 10 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.scale((scale * facing) / Math.sqrt(squash), scale * squash);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -601,6 +606,17 @@ export class Stage2D {
     const legW = 9;
     const shoe = (fx, fy, sideSign = 1) => {
       if (stick) return;
+      if (thinLimbs) {
+        // Sleek viral stick-cartoon bent foot tick (exact Ricks Clips look!)
+        const toeDir = as > 0.35 ? sgn : sideSign;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = LW + 1.5;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy - 3);
+        ctx.lineTo(fx + 14 * toeDir, fy - 2);
+        ctx.stroke();
+        return;
+      }
       ctx.fillStyle = "#f4f4f4";
       ctx.strokeStyle = ink;
       ctx.lineWidth = LW * 0.8;
@@ -621,9 +637,10 @@ export class Stage2D {
         const ky = hipY + 8 + 6 * ac;
         const fx = kx + sgn * 6 * as + spread * 0.15;
         const fy = -3;
-        if (stick) {
+        if (thinLimbs) {
           stickLimb(ux, hipY, kx, ky, 0);
           stickLimb(kx, ky, fx, fy, 0);
+          shoe(fx, fy, side);
         } else {
           limb(ux, hipY, kx, ky, legW, legCol, 0);
           limb(kx, ky, fx, fy - 5, legW, legCol, 0);
@@ -631,8 +648,9 @@ export class Stage2D {
         }
       } else {
         const kneeBend = as > 0.4 ? sgn * 4 : side * 3;
-        if (stick) {
+        if (thinLimbs) {
           stickLimb(ux, hipY, target[0], target[1] - 3, kneeBend);
+          shoe(target[0], target[1], side);
         } else {
           limb(ux, hipY, target[0], target[1] - 6, legW, legCol, kneeBend);
           shoe(target[0], target[1], side);
@@ -653,16 +671,24 @@ export class Stage2D {
       const isThinkHand = pose === "think" && ((side > 0 && sgn >= 0) || (side < 0 && sgn < 0));
       const elbowX = isThinkHand ? side * 36 : profileMode ? -sgn * 8 : side * 8;
       const elbowY = isThinkHand ? 24 : pose === "cheer" ? 18 : 6;
-      if (stick) {
+      if (thinLimbs) {
         stickLimb(sx, sy, a[0], a[1], elbowX, elbowY);
-      } else {
-        limb(sx, sy, a[0], a[1], 10, sleeveCol, elbowX, elbowY);
+        // Classic round dark ink ball hand (dot fist) or white hand
+        ctx.fillStyle = stick ? skin : (opts.handColor || ink);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = LW * 0.75;
+        ctx.beginPath();
+        ctx.arc(a[0], a[1], 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        return;
       }
+      limb(sx, sy, a[0], a[1], 10, sleeveCol, elbowX, elbowY);
       ctx.fillStyle = skin;
       ctx.strokeStyle = ink;
       ctx.lineWidth = LW * 0.85;
       ctx.beginPath();
-      ctx.arc(a[0], a[1], stick ? 7 : 9, 0, Math.PI * 2);
+      ctx.arc(a[0], a[1], 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     };
@@ -726,9 +752,21 @@ export class Stage2D {
       ctx.fill();
       ctx.stroke();
     } else {
+      const torsoRad = capsuleTorso ? hw2 * 0.96 : outfit === "suit" ? 8 : 20;
       ctx.beginPath();
-      ctx.roundRect(-hw2, shY - 4, hw2 * 2, hipY - shY + 14, outfit === "suit" ? 8 : 20);
+      ctx.roundRect(-hw2, shY - 4, hw2 * 2, hipY - shY + 14, torsoRad);
       ctx.fill();
+      if (ambientShade) {
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = "rgba(24, 34, 62, 0.14)";
+        ctx.beginPath();
+        ctx.ellipse(hw2 * 0.45, hipY + 2, hw2 * 0.95, (hipY - shY) * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.roundRect(-hw2, shY - 4, hw2 * 2, hipY - shY + 14, torsoRad);
       ctx.stroke();
     }
 
@@ -851,6 +889,20 @@ export class Stage2D {
     ctx.lineWidth = LW;
     headPath();
     ctx.fill();
+    if (ambientShade && !(outfit === "cloak" && backView)) {
+      // Subtle soft 2.5D ambient crescent shadow on bottom-right edge so 2D head blends into sunlit 3D worlds!
+      ctx.save();
+      headPath();
+      ctx.clip();
+      const sg = ctx.createRadialGradient(-headW * 0.25, hy - headH * 0.28, headW * 0.55, 0, hy, headW * 1.15);
+      sg.addColorStop(0, "rgba(26, 38, 72, 0.0)");
+      sg.addColorStop(0.72, "rgba(26, 38, 72, 0.0)");
+      sg.addColorStop(1, "rgba(26, 38, 72, 0.22)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(-headW - 10, hy - headH - 10, headW * 2 + 20, headH * 2 + 20);
+      ctx.restore();
+    }
+    headPath();
     ctx.stroke();
 
     ctx.fillStyle = hairCol;

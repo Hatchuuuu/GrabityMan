@@ -66,7 +66,7 @@ Read ONLY the reference playbooks needed for the active phase:
 | Topic | Reference Playbook | Bundled Starter / Tool |
 |---|---|---|
 | **6 Character Archetypes & Physical QA** | [references/character-archetypes.md](references/character-archetypes.md) | `templates/engine/character_kit.js`, `face_and_textures.js` |
-| **Flat 2D Explainer Style & Reference Matching (`flat_toon`)** | [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md) | `templates/engine/stage_2d_25d.js` (`drawFlatToon`) |
+| **Flat 2D Style, 360° Reference Matching & Hybrid 2.5D Cinema** | [references/flat-2d-reference-matching.md](references/flat-2d-reference-matching.md) | `templates/engine/stage_2d_25d.js`, `flat_3d_bridge.js`, `captions_hud.js` |
 | **Rich Worlds, Lighting, Bloom/DOF & Camera Arsenal** | [references/world-and-cinematography.md](references/world-and-cinematography.md) | `templates/engine/stage_core.js` |
 | **2D / 2.5D / 3D Technical Recipes & HyperFrames Rules** | [references/dimensions-2d-25d-3d.md](references/dimensions-2d-25d-3d.md) | `templates/engine/stage_2d_25d.js`, `templates/*` |
 | **Short-Form (9:16) vs Long-Form (16:9) Blueprints** | [references/format-blueprints.md](references/format-blueprints.md) | `templates/short-form-9x16/`, `templates/long-form-16x9/` |

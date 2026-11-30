@@ -310,15 +310,15 @@ def build_audio_master(script_path: Path, out_dir: Path, engine_choice: str = "a
         cmd.extend(["-ar", "44100", "-ac", "2", str(sfx_track)])
     subprocess.run(cmd, capture_output=True, check=True)
 
-    # 5. Final Broadcast Mix (Voice + SFX + optional Sidechain-Ducked BGM -> -18 LUFS)
+    # 5. Final Broadcast Mix (Voice + SFX + optional Sidechain-Ducked BGM -> -16.8 LUFS punchy social master)
     master_wav = out_dir / "audio_master.wav"
     if bgm_path and bgm_path.exists():
         fc = (
             f"[0:a]asplit=2[v_mix][v_sc];"
-            f"[2:a]aloop=loop=-1:size=2e9,atrim=0:{total_dur},volume=0.26,afade=t=in:st=0:d=0.6,afade=t=out:st={max(0,total_dur-1.0):.2f}:d=1.0[bgm];"
-            f"[bgm][v_sc]sidechaincompress=threshold=0.03:ratio=5.5:attack=18:release=260[bgm_duck];"
+            f"[2:a]aloop=loop=-1:size=2e9,atrim=0:{total_dur},volume=0.28,afade=t=in:st=0:d=0.45,afade=t=out:st={max(0,total_dur-0.8):.2f}:d=0.8[bgm];"
+            f"[bgm][v_sc]sidechaincompress=threshold=0.025:ratio=6.0:attack=14:release=220[bgm_duck];"
             f"[v_mix][1:a][bgm_duck]amix=inputs=3:duration=first:normalize=0,"
-            f"loudnorm=I=-18.0:TP=-2.2:LRA=11,alimiter=limit=0.80:attack=5:release=50:level=false[master]"
+            f"loudnorm=I=-16.8:TP=-1.8:LRA=10,alimiter=limit=0.86:attack=4:release=45:level=false[master]"
         )
         subprocess.run(
             ["ffmpeg", "-y", "-i", str(voice_track), "-i", str(sfx_track), "-i", str(bgm_path),
@@ -328,7 +328,7 @@ def build_audio_master(script_path: Path, out_dir: Path, engine_choice: str = "a
     else:
         fc = (
             "[0:a][1:a]amix=inputs=2:duration=first:normalize=0,"
-            "loudnorm=I=-18.0:TP=-2.2:LRA=11,alimiter=limit=0.80:attack=5:release=50:level=false[master]"
+            "loudnorm=I=-16.8:TP=-1.8:LRA=10,alimiter=limit=0.86:attack=4:release=45:level=false[master]"
         )
         subprocess.run(
             ["ffmpeg", "-y", "-i", str(voice_track), "-i", str(sfx_track),
