@@ -99,10 +99,10 @@ Read ONLY the reference playbooks needed for the active phase:
   python scripts/qa_gate.py --video output/final_video.mp4 --format <9:16|16:9>
   ```
 
-### Phase 6 — Impeccable Design Polish, Viral Cover/Thumbnail & Delivery Pack
+### Phase 6 — Impeccable Design Polish, Multi-Style Viral Thumbnails & Delivery Pack
 - Read [references/design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md).
 - Apply the **Impeccable craft floor** (and run `impeccable detect` if installed -> `0 anti-patterns found`).
-- Produce the matching cover/thumbnail (`1080×1920` dual covers for Short-Form, or `1280×720` high-CTR YouTube thumbnail for Long-Form), visually verify zero typos/overlap via `read_file`, and deliver the final MP4 + thumbnails + caption/credits pack cleanly to the user's requested output folder.
+- Design a **hook-first, story-matched thumbnail** (`1080×1920` for Short-Form, `1280×720` for Long-Form) choosing from multiple high-CTR visual styles (split-world contrast, minimalist mystery, comedic background chaos, macro clue, versus face-off, or editorial poster — **never** reusing one rigid template!). Visually verify zero typos/overlap via `read_file`, and deliver the final MP4 + thumbnails + caption/credits pack cleanly.
 
 ---
 
