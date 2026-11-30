@@ -449,7 +449,7 @@ export class Stage2D {
       const s = Math.sin(t * f), c = Math.cos(t * f);
       bob = -Math.abs(c) * (pose === "run" ? 12 : 6); tilt = pose === "run" ? 0.14 : 0.04;
       legL = [s * st, -Math.max(0, c) * lf]; legR = [-s * st, -Math.max(0, -c) * lf];
-      armL = [-s * st * 0.9, -88 + Math.abs(s) * 8]; armR = [s * st * 0.9, -88 + Math.abs(s) * 8];
+      armL = [-40 - s * st * 0.35, -92 + Math.abs(s) * 6]; armR = [40 + s * st * 0.35, -92 + Math.abs(s) * 6];
     } else if (pose === "wave") {
       armR = [58 + Math.sin(t * 10) * 12, -176 + Math.cos(t * 10) * 6];
     } else if (pose === "point") {
@@ -540,9 +540,18 @@ export class Stage2D {
       ctx.fillStyle = skin; ctx.strokeStyle = ink; ctx.lineWidth = LW;
       ctx.beginPath(); ctx.ellipse(0, hy + 6, headW - 10, headH - 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
+    // headwear (flat, same outline)
+    const hw = opts.headwear;
+    ctx.strokeStyle = ink; ctx.lineWidth = LW; ctx.fillStyle = opts.hatColor || "#d33a3a";
+    if (hw === "beanie") { ctx.beginPath(); ctx.ellipse(0, hy - headH * 0.35, headW + 3, headH * 0.7, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(-headW - 3, hy - headH * 0.4, headW * 2 + 6, 14, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, hy - headH - 10, 9, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.stroke(); }
+    else if (hw === "wizard") { ctx.fillStyle = opts.hatColor || "#4b3a9e"; ctx.beginPath(); ctx.moveTo(-headW - 26, hy - headH * 0.55); ctx.quadraticCurveTo(0, hy - headH * 0.8, headW + 26, hy - headH * 0.55); ctx.quadraticCurveTo(0, hy - headH * 0.45, -headW - 26, hy - headH * 0.55); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-headW * 0.7, hy - headH * 0.62); ctx.quadraticCurveTo(-8, hy - headH * 2, 26, hy - headH * 1.9); ctx.quadraticCurveTo(10, hy - headH * 1.2, headW * 0.7, hy - headH * 0.62); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (hw === "fedora") { ctx.fillStyle = opts.hatColor || "#2a2433"; ctx.beginPath(); ctx.ellipse(0, hy - headH * 0.6, headW + 24, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(-headW * 0.7, hy - headH * 1.35, headW * 1.4, headH * 0.8, 14); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#a62639"; ctx.fillRect(-headW * 0.7 + 3, hy - headH * 0.85, headW * 1.4 - 6, 9); }
+    else if (hw === "headphones") { ctx.lineWidth = LW + 3; ctx.beginPath(); ctx.arc(0, hy, headW + 6, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.fillStyle = opts.hatColor || "#2f6fe0"; ctx.lineWidth = LW * 0.8; for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s * (headW + 6) - 9, hy - 16, 18, 32, 8); ctx.fill(); ctx.stroke(); } }
+    else if (hw === "crown") { ctx.fillStyle = "#f5c518"; ctx.beginPath(); ctx.moveTo(-34, hy - headH * 0.85); ctx.lineTo(-34, hy - headH * 1.45); ctx.lineTo(-16, hy - headH * 1.15); ctx.lineTo(0, hy - headH * 1.5); ctx.lineTo(16, hy - headH * 1.15); ctx.lineTo(34, hy - headH * 1.45); ctx.lineTo(34, hy - headH * 0.85); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (opts.mustache) { ctx.fillStyle = hairCol; ctx.lineWidth = LW * 0.7; ctx.beginPath(); ctx.ellipse(-8, hy + (bighead ? 30 : 24), 11, 6, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(8, hy + (bighead ? 30 : 24), 11, 6, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
 
     // face
-    const blink = opts.blink || 0;
+    const blink = opts.blink ?? ((t % 3.4) > 3.28 ? 1 : 0);
     const eyeY = hy + (bighead ? 4 : 2) + (opts.lookY || 0) * 3, ex = bighead ? 26 : 22, lx = (opts.lookX || 0) * 4;
     ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.lineWidth = 5;
     const big = expr === "surprised" ? 8.5 : bighead ? 7.5 : 6;
@@ -598,3 +607,22 @@ export class Stage2D {
     ctx.restore();
   }
 }
+
+/** One-line presets: drawCharacter2D({ archetype: "flat_toon", ...FLAT_PRESETS.nerd, x, y, t }) */
+export const FLAT_PRESETS = {
+  stickman:  { headShape: "round", outfit: "none" },
+  roundHead: { headShape: "round", outfit: "hoodie", bodyColor: "#2f6fe0" },
+  blob:      { headShape: "blob", outfit: "none" },
+  squareHead:{ headShape: "square", outfit: "hoodie", bodyColor: "#d33a3a", brows: true },
+  bigHead:   { headShape: "bighead", outfit: "hoodie", bodyColor: "#2f9e55", eyeStyle: "round_white" },
+  coolGuy:   { headShape: "round", outfit: "suit", bodyColor: "#1c2236", shades: true, expr: "smug" },
+  girl:      { headShape: "round", outfit: "tshirt", bodyColor: "#f08aa6", hair: "long", blush: true },
+  hooded:    { headShape: "round", outfit: "cloak", bodyColor: "#2a2447", expr: "smug" },
+  nerd:      { headShape: "egg", outfit: "tshirt", bodyColor: "#e8e2d0", glasses: true, hair: "bob", brows: true },
+  elder:     { headShape: "egg", outfit: "suit", bodyColor: "#6b4f3a", mustache: true, brows: true, hairColor: "#b9b9b9" },
+  wizard:    { headShape: "round", outfit: "cloak", bodyColor: "#4b3a9e", headwear: "wizard", hatColor: "#4b3a9e" },
+  detective: { headShape: "round", outfit: "suit", bodyColor: "#6b4a2f", headwear: "fedora", expr: "smug" },
+  gamer:     { headShape: "round", outfit: "hoodie", bodyColor: "#7c4dff", headwear: "headphones", hatColor: "#222222" },
+  king:      { headShape: "round", outfit: "cloak", bodyColor: "#b3202a", headwear: "crown", mustache: true, hairColor: "#3a2a1a" },
+  beanie:    { headShape: "round", outfit: "hoodie", bodyColor: "#f2b632", headwear: "beanie", hatColor: "#d33a3a" },
+};

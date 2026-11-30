@@ -34,6 +34,9 @@ stage.drawCharacter2D({
 });
 ```
 
+## 3b. One-line presets & extras
+Import `FLAT_PRESETS` from `stage_2d_25d.js` and spread: `drawCharacter2D({ archetype: "flat_toon", ...FLAT_PRESETS.nerd, x, y, t })`. Presets: stickman, roundHead, blob, squareHead, bigHead, coolGuy, girl, hooded, nerd, elder, wizard, detective, gamer, king, beanie. Extra options: `headwear: "beanie|wizard|fedora|headphones|crown"`, `mustache: true`. Eyes now auto-blink when `blink` is omitted; walk-cycle arms swing outside the torso.
+
 ## 4. Preset recipes (cover the common 20-character sheets)
 | Sheet style | Options |
 |---|---|
