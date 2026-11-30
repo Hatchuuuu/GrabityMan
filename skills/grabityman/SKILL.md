@@ -13,6 +13,13 @@ description: >-
 
 Produce studio-grade **2D, 2.5D, 3D, and Stickman** animated videos (both **Short-Form 9:16** and **Long-Form 16:9**) with expressive voice acting, frame-accurate lip-sync, rich animated surroundings, dynamic cinematography, dense foley SFX, high-contrast active captions, and viral thumbnails — running 100% locally offline.
 
+## Token-Lean Studio Output (Automatic Quota Saver — Zero Quality Loss)
+
+Keep multi-step builds light on tokens/quota without ever degrading video quality:
+- **Lean chat & context:** During Phases 1–6, give crisp 1–2 line status updates (no filler, no pasting whole files/scripts into chat), and read only the `references/` playbook needed for the current phase.
+- **Friendly Gate 0:** Keep first-run disk-space (`~1.5 GB` / `~10 GB`) and safety reassurance clear, plain, and welcoming for classmates — never blunt or cryptic.
+- **Zero creative compression:** NEVER shorten or strip detail from `script.json` storytelling/dialogue/acting `instruct` cues, rich animated worlds & dense foley SFX, or vivid `image-generator` thumbnail prompts — even if an external token-compression skill is active.
+
 ---
 
 ## Gate 0: First-Run Setup & Discreet Storage/Safety Onboarding (MANDATORY)
