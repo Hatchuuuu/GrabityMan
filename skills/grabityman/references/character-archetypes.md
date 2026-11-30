@@ -1,57 +1,81 @@
 # GrabityMan — Modular Character Archetype System & Acting Rules
 
-> **Core Mandate — Zero Forced Character Copying:** GrabityMan **never** forces users into a single predefined character look. Always ask or infer the exact character style the user wants (stickman, shadow/silhouette, 2D comic, 3D cartoon, organic film, mascot, or custom) while preserving 100% of GrabityMan's rich surroundings, lighting, cinematography, audio, and physical QA standards.
+> **Core Mandate — Zero Forced Character Copying:** GrabityMan **never** locks creators into one predefined character look. Every classmate can choose **any** of the flagship studio styles below — or mix & match outfits, headgear, skin tones, eye styles, and props — while preserving 100% of GrabityMan's living worlds, lighting, cinematography, audio, and physical QA standards.
 
 ---
 
-## 1. The 6 Character Archetypes
+## 1. Ready-to-Render Character Archetype Matrix
 
-| Archetype | Best Dimension | Visual Look | Starter Engine Option |
+| Archetype | Dimension | Visual Look | Engine Preset (`Stage2D` / `GrabityCharacter`) |
 |---|---|---|---|
-| **1. Classic Stickman** | 2D / 2.5D / 3D | Pure minimalist line/tube figure (black, white, or neon), clean round head, expressive cartoon eyes & mouth, optional signature hat/scarf/prop | `archetype: "stickman"` |
-| **2. Shadow / Silhouette ("Blackman" Style)** | 2D / 2.5D / 3D | Solid jet-black or colored silhouette body with crisp luminous white/colored expressive eyes (`faceTheme: "glow_light"`), punchy comedic poses, bold colored accessory (scarf, crown, glasses, cape) | `archetype: "silhouette"` |
-| **3. 2D Vector / Comic Rig** | 2D / 2.5D | Crisp inked vector body, customizable skin tone & layered clothing, bold outlines, squash-and-stretch smears, frame-accurate Rhubarb visemes | `Stage2D` with `archetype: "vector_2d"` |
-| **4. 3D Stylized Noodle-Limb** | 3D Illustrated | Matte stylized character (~2.0 units tall) with **any** skin tone/head shape, curved `LatheGeometry` layered outfits (lapels, belts, badges, pockets, pouches), parallel-transport `ArticulatedLimb` tubes (zero knee/elbow twist), welded smooth-normal `BackSide` ink outlines (`addSmoothOutline`) | `archetype: "noodle_3d"` |
-| **5. 3D Organic Animated-Film** | 3D Film | Warm Pixar/Blender-Cycles feel using `MeshPhysicalMaterial` (satin skin with subtle sheen, silky sculpted hair with clearcoat, velvety cloth sheen, rounded beveled attire via `makeRoundedBoxGeo`). **Zero harsh black outer shell** — separate from background using warm golden-amber & cool-teal Fresnel rim lighting | `archetype: "organic_3d"` |
-| **6. Custom User-Defined Look** | Any | Robots, animals, anime-lite, chibi, floating objects, voxel/pixel, or brand mascots built directly to the user's description using the same animation & QA rigging rules | Custom group wired to `faceDirection`, `lookHeadAtWorldTarget`, `aimPropAtWorldTarget`, `drawCartoonFace` |
+| **1. Classic Stickman** | 2D / 2.5D / 3D | Razor-sharp minimalist line/tube figure, expressive face & optional scarf/hat | `archetype: "stickman"` |
+| **2. 2D Rim-Lit Hoodie Shadow ("Blackman" Style)** | 2D / 2.5D / 3D | Jet-black head & fists, warm golden rim-light outline hugging the silhouette, crimson/custom hoodie with bunched back hood, kangaroo pocket, white drawstrings & big warm-cream cartoon eyes | `Stage2D`: `archetype: "hoodie_shadow"`, `rimColor: "#f5cb86"`, `eyeStyle: "cream_big"` |
+| **3. 2D Hand-Inked Chibi Storyteller** | 2D / 2.5D | Squishy wide chibi head with warm paper gradient, soft rosy hatched cheek blush, cozy brown flat cap + hair sideburn, coat + vest + tie, dark-brown hand-inked contours & smug asymmetrical half-lidded eyes | `Stage2D`: `archetype: "chibi_comic"`, `eyeStyle: "comic_chibi"` |
+| **4. 3D Noir Shadow Detective** | 3D Illustrated / Film | Matte dark silhouette in wide-brim fedora with crimson hatband, double-breasted trenchcoat with **glowing gold buttons & pocket-watch chain**, **bloom-catching glowing amber slit eyes**, holding a **warm glowing lantern jar** (`buildLanternJarProp`) | `GrabityCharacter`: `archetype: "silhouette"`, `outfit: "trenchcoat"`, `headgear: "fedora"`, `eyeStyle: "glow_slit"` |
+| **5. 3D Organic Animated-Film Character** | 3D Film (`renderStyle: "film"`) | Soft Pixar/Blender-Cycles satin skin (`MeshPhysicalMaterial`), sculpted silky bob or swept hair (`hair_bob` / `hair_swept`), quilted **puffer jacket + plush golden scarf** OR **orange zip hoodie + zipper/drawstrings/backpack straps**, holding a **glowing cyan gadget** (`buildGlowGadgetProp`) casting real cheek bounce light | `GrabityCharacter`: `archetype: "organic_3d"`, `outfit: "puffer_jacket" | "zip_hoodie"`, `headgear: "hair_bob" | "hair_swept"` |
+| **6. 3D Stylized Noodle-Limb / Custom** | Any | Matte stylized cartoon character with **any** skin tone, welded smooth-normal `BackSide` ink outlines (`addSmoothOutline`), or completely custom robots/animals/mascots wired to `drawCartoonFace` + aiming gates | `archetype: "noodle_3d"` or custom group |
 
 ---
 
-## 2. Outfit, Detail & Articulation Standards
+## 2. Copy-Paste Studio Recipes (`character_kit.js` & `stage_2d_25d.js`)
 
-- **Never use flat single-color boxes for clothing or stiff robotic walks.**
-- **Layered 3D/2D Attire:** When a character wears clothes, layer recognizable silhouette details (zippers/pull tabs, drawstrings, rolled cuffs, collars/lapels, sashes/belts/buckles, pouches, hats with beveled visors, glasses, watches, badges).
-- **Hair Clearance (3D):** Separate skull-hugging hair volumes with positive radial clearance (`r >= headRadius + 0.014`) so hair never Z-fights the skull or leaves bowl-cut seams.
-- **Articulated Motion:**
-  - Walks & runs use real stride weight shift, knee/elbow bend, opposite arm swing, heel-toe foot tilt, hip bob, and slight forward lean.
-  - Use subtle squash-and-stretch (`setSquash(0.86..1.14)`) on hops, impacts, double-takes, and surprise reactions.
-- **Expressive Face & Lip Sync (`drawCartoonFace`):**
-  - 12 crisp expressions: `neutral`, `happy`, `angry`, `confused`, `suspicious`, `shocked`, `terrified`, `embarrassed`, `smug`, `crying`, `evil_grin`, `deadpan`.
-  - Asymmetrical eyebrows for `smug`, `suspicious`, `confused`, and `angry`.
-  - Natural periodic blinking (`sampleBlink`), directional eye glances (`lookX`, `lookY`), subtle speaking head-nods, sweat drops/cheek blush on comic tension beats, and compact Rhubarb `A–H`/`X` visemes.
-  - On dark/silhouette characters, automatically use `faceTheme: "glow_light"` so eyes, brows, and mouths pop effortlessly at 100% legibility.
+```javascript
+// 1. 3D Noir Shadow Detective + Glowing Lantern Jar (real warm PointLight!)
+const detective = new GrabityCharacter({
+  archetype: "silhouette",
+  outfit: "trenchcoat",
+  headgear: "fedora",
+  eyeStyle: "glow_slit",
+  eyeColor: "#fde047",
+});
+detective.attachProp("right", buildLanternJarProp({ glowColor: 0xffd166, lightIntensity: 3.6 }), [0, 0.08, 0.08]);
+
+// 2. 3D Organic Animated-Film Hero (Teal Puffer + Purple Bob Hair + Glowing Cyan Gadget!)
+const maya = new GrabityCharacter({
+  archetype: "organic_3d",
+  outfit: "puffer_jacket",
+  bodyColor: 0x1b998b,
+  accentColor: 0xfacc15,
+  headgear: "hair_bob",
+  hairColor: "#7e3faf",
+});
+maya.attachProp("right", buildGlowGadgetProp({ glowColor: 0x38bdf8, lightIntensity: 2.8 }), [0, 0.06, 0.12]);
+
+// 3. 3D Organic Animated-Film Partner (Orange Zip Hoodie + Backpack Straps + Swept Hair!)
+const leo = new GrabityCharacter({
+  archetype: "organic_3d",
+  outfit: "zip_hoodie",
+  bodyColor: 0xe3552b,
+  headgear: "hair_swept",
+  hairColor: "#6b4027",
+  backpackStraps: true,
+});
+
+// 4. 2D/2.5D Rim-Lit Hoodie Shadow & Hand-Inked Chibi Comic (Stage2D)
+stage.drawCharacter2D({ archetype: "hoodie_shadow", bodyColor: "#c9382b", rimColor: "#f5cb86", expr: "happy", pose: "walk", t });
+stage.drawCharacter2D({ archetype: "chibi_comic", hatColor: "#734f36", bodyColor: "#4f6d7a", expr: "smug", pose: "idle", t });
+```
 
 ---
 
-## 3. Four Non-Negotiable Physical Consistency Rules (Zero Unnatural Poses)
+## 3. Expressive Face, Lip-Sync & Hair Craft (`face_and_textures.js`)
 
-Every single character in every single frame MUST pass these 4 checks before final render:
-
-1. **Body Facing = Movement Direction (Zero Moonwalking):**
-   - Whenever a character walks or runs, their facing angle (`root.rotation.y` in 3D via `faceDirection(dx, dz)`, or horizontal `facing` sign in 2D) **must** align with their actual displacement vector `Math.atan2(dx, dz)`. Never slide a character sideways or backwards relative to where their torso and feet face.
-2. **No Owl-Neck Head Twists:**
-   - Keep head yaw relative to the torso strictly within natural human limits (`±0.65 rad` / `±37°`) via `lookHeadAtWorldTarget(target, 0.65)`. Never walk a character's body away from camera while twisting their face 180° backward toward camera — turn the whole body or position the camera on the destination side.
-3. **True 3D World-Space Prop & Gaze Aiming:**
-   - Any aimed prop (flashlight beam, pointing arm, wand, camera, tool, weapon, magnifying glass) or character eye-line **must** be aimed in world space directly at its target (`aimPropAtWorldTarget(handSide, targetWorldPos)`), never left at guessed local Euler angles that miss the target or point off-screen.
-4. **Sleeping & Resting Pose Continuity (Mandatory):**
-   - Whenever a character is **sleeping, napping, dozing off, or unconscious**, **NEVER** leave them standing upright with open eyes!
-   - Place them **horizontally lying on a modeled bed, couch, or floor** (`poseSleep(t, "lying")` with pillow/blanket and gentle breathing rise-and-fall) OR **visibly slumped/hunched sitting/leaning** (`poseSleep(t, "slumped")`, bowed head `headGroup.rotation.x >= 0.45`, drooping arms).
-   - Force eyes **100% closed** (`blink = 1.0` downward-curved closed eyelids) and optionally pair with subtle floating `Zzz` cues.
+- **4 Built-In Eye Styles:** `"standard"`, `"cream_big"` (warm cream wide eyes on shadow heads), `"glow_slit"` (luminous bloom-ready slit eyes), and `"comic_chibi"` (hand-inked smug eyes + rosy hatched blush).
+- **12 Expressions + Rhubarb `A–H`/`X` Visemes:** `neutral`, `happy`, `angry`, `confused`, `suspicious`, `shocked`, `terrified`, `embarrassed`, `smug`, `crying`, `evil_grin`, `deadpan`, plus natural blinking (`sampleBlink`), eye glances (`lookX`, `lookY`), and subtle speaking head-nods.
+- **Hair Clearance (3D):** Keep skull-hugging hair volumes at `r >= headRadius + 0.016` so hair never clips or Z-fights the skull.
 
 ---
 
-## 4. Rich Character & Background Acting
+## 4. Four Non-Negotiable Physical Consistency Rules (Zero Unnatural Poses)
 
-- **Every dialogue accent gets physical punctuation:** pair punchlines and twists with a matching lean-in, brow shift, double-take, flinch, or hand gesture follow-through.
-- **Alive Background Cast:** Crowd/background characters react in rhythm (marching, saluting, turning heads toward commotion, gasping).
-- **Physical Prop Interaction:** Dropped props bounce realistically, characters peek around actual 3D pillars/doorframes rather than empty air, and held notes/posters stay cleanly framed above the caption safe zone.
+1. **Body Facing = Movement Direction (Zero Moonwalking):** Always align `faceDirection(dx, dz)` (3D) or `facing` sign (2D) with the actual displacement velocity vector `Math.atan2(dx, dz)`.
+2. **No Owl-Neck Head Twists:** Keep head yaw strictly within natural human limits (`±0.65 rad` / `±37°`) via `lookHeadAtWorldTarget(target, 0.65)`. Never walk away from camera while twisting the head 180° backward.
+3. **True 3D World-Space Prop & Gaze Aiming:** Aim flashlights, lanterns, wands, cameras, and pointing arms directly at world targets via `aimPropAtWorldTarget(handSide, targetWorldPos)`.
+4. **Sleeping & Resting Pose Continuity (Mandatory):** Whenever a character is sleeping, napping, or unconscious, **NEVER** leave them standing upright with open eyes — always call `poseSleep(t, "lying" | "slumped")` with `blink = 1.0` closed eyelids.
+
+---
+
+## 5. Rich Character & Background Acting
+
+- Pair dialogue punchlines and twists with physical punctuation (lean-ins, brow shifts, double-takes, squash-and-stretch `setSquash(0.86..1.14)`, hand gestures).
+- Animate background characters reactively and keep held papers/props cleanly framed above caption safe zones.

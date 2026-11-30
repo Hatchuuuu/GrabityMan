@@ -2,12 +2,13 @@ import { drawCartoonFace } from "./face_and_textures.js";
 
 /**
  * GrabityMan 2D Vector & 2.5D Parallax Diorama Animation Engine
- * Supports:
- *   - 2D Classic Stickman (crisp dark/white/neon strokes + expressive face)
- *   - 2D Shadow / Silhouette ("blackman") character (solid black/colored figure + glowing eyes)
- *   - 2D Stylized Comic Vector character (clothed torso, custom skin/hair, squash-and-stretch)
- *   - 2.5D Multi-Plane Parallax Camera (depth planes, zoom-ins, crash zooms, shake, bokeh fg)
- *   - Animated World Secondary Motion (drifting clouds, dust motes, sparks, rain, outer-border speedlines)
+ *
+ * Supports ALL 5 studio 2D/2.5D character styles out of the box:
+ *   - "stickman"      : Classic crisp stick figure with expressive face & accessories
+ *   - "hoodie_shadow" : Warm rim-lit jet-black shadow character in crimson/custom hoodie + drawstrings + cream eyes
+ *   - "chibi_comic"   : Hand-inked squishy blush-cheek Chibi Storyteller with flat cap, coat, vest & tie
+ *   - "noir_shadow"   : 2D Mysterious Shadow Detective with wide-brim fedora, glowing amber slit eyes & gold buttons
+ *   - "vector_2d"     : Stylized comic character with custom skin, hair & layered outfit
  */
 
 export class Stage2D {
@@ -24,7 +25,6 @@ export class Stage2D {
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
 
-    // Reusable offscreen face canvas so 2D characters share the exact 12-expression + Rhubarb system!
     this._faceCanvas = document.createElement("canvas");
     this._faceCanvas.width = 512;
     this._faceCanvas.height = 512;
@@ -40,10 +40,6 @@ export class Stage2D {
     this.camera.rot = rot;
   }
 
-  /**
-   * Draw a 2.5D parallax depth layer:
-   * depth = 0.0 (fixed sky), 0.3 (distant mountains), 0.7 (mid buildings), 1.0 (action stage), 1.35 (fg silhouette)
-   */
   drawLayer(depth, drawFn) {
     const ctx = this.ctx;
     ctx.save();
@@ -56,9 +52,6 @@ export class Stage2D {
     ctx.restore();
   }
 
-  /**
-   * Draw a rich atmospheric backdrop gradient + drifting animated clouds + dust motes.
-   */
   drawSkyBackdrop(t, palette = { top: "#0f172a", mid: "#1e293b", bot: "#334155", moon: "#fef08a" }) {
     const ctx = this.ctx;
     const g = ctx.createLinearGradient(0, 0, 0, this.height);
@@ -68,7 +61,6 @@ export class Stage2D {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Soft glowing moon/sun halo
     if (palette.moon) {
       const mx = this.width * 0.78;
       const my = this.height * 0.18;
@@ -82,7 +74,6 @@ export class Stage2D {
       ctx.fill();
     }
 
-    // Animated drifting clouds (world is NEVER static!)
     ctx.save();
     ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
     for (let i = 0; i < 6; i++) {
@@ -97,9 +88,6 @@ export class Stage2D {
     ctx.restore();
   }
 
-  /**
-   * Draw floating atmospheric light dust motes or celebration particles.
-   */
   drawDustMotes(t, count = 28, color = "rgba(255, 238, 186, 0.45)") {
     const ctx = this.ctx;
     ctx.save();
@@ -115,9 +103,6 @@ export class Stage2D {
     ctx.restore();
   }
 
-  /**
-   * Outer-border comic speedlines (NEVER slice across character faces!).
-   */
   drawOuterSpeedlines(t, intensity = 0.75, color = "rgba(255, 255, 255, 0.35)") {
     if (intensity <= 0.01) return;
     const ctx = this.ctx;
@@ -141,26 +126,35 @@ export class Stage2D {
   }
 
   /**
-   * Draw an articulated 2D Character (Classic Stickman, Silhouette/"Blackman", or Stylized Comic Vector).
-   * coords (x, y) represent the character's grounded feet position in stage space.
+   * Draw an articulated 2D Character with full studio styling (Hoodie Shadow, Chibi Comic, Noir Shadow, Stickman, or Vector 2D).
    */
   drawCharacter2D(opts = {}) {
     const ctx = this.ctx;
     const x = opts.x ?? 0;
     const y = opts.y ?? 260;
     const scale = opts.scale ?? 1.0;
-    const facing = opts.facing ?? 1; // +1 right, -1 left
-    const archetype = opts.archetype || "stickman"; // "stickman" | "silhouette" | "vector_2d"
-    const pose = opts.pose || "idle"; // "idle" | "walk" | "run" | "sleep" | "wave"
+    const facing = opts.facing ?? 1;
+    const archetype = opts.archetype || "stickman";
+    const pose = opts.pose || "idle";
     const t = opts.t || 0;
     const squash = opts.squash ?? 1.0;
 
-    const isSilhouette = archetype === "silhouette";
-    const isVector = archetype === "vector_2d";
-    const strokeCol = opts.strokeColor || (isSilhouette ? "#0b0d14" : "#16171d");
-    const headFill = opts.headColor || (isSilhouette ? "#0b0d14" : isVector ? "#f1c29b" : "#ffffff");
-    const outfitCol = opts.bodyColor || (isSilhouette ? "#0b0d14" : "#2563eb");
-    const faceTheme = opts.faceTheme || (isSilhouette ? "glow_light" : "dark_ink");
+    const isHoodieShadow = archetype === "hoodie_shadow" || archetype === "silhouette";
+    const isChibi = archetype === "chibi_comic";
+    const isNoir = archetype === "noir_shadow";
+    const isStick = archetype === "stickman";
+
+    const strokeCol = opts.strokeColor || (isChibi ? "#2b1b16" : isHoodieShadow || isNoir ? "#0d0e14" : "#16171d");
+    const headFill =
+      opts.headColor ||
+      (isHoodieShadow || isNoir ? "#0c0d13" : isChibi ? "#faf6f8" : isStick ? "#ffffff" : "#f1c29b");
+    const outfitCol =
+      opts.bodyColor ||
+      (isHoodieShadow ? "#c9382b" : isNoir ? "#1c1f2b" : isChibi ? "#4f6d7a" : "#2563eb");
+    const eyeStyle =
+      opts.eyeStyle ||
+      (isHoodieShadow ? "cream_big" : isNoir ? "glow_slit" : isChibi ? "comic_chibi" : "standard");
+    const rimColor = opts.rimColor || (isHoodieShadow ? "#f5cb86" : null);
 
     ctx.save();
     ctx.translate(x, y);
@@ -168,19 +162,18 @@ export class Stage2D {
     // Grounded contact shadow ellipse
     ctx.fillStyle = "rgba(8, 10, 20, 0.36)";
     ctx.beginPath();
-    ctx.ellipse(0, 6, 56 * scale, 14 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 6, 58 * scale, 14 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.scale(scale * facing * (1 / Math.sqrt(squash)), scale * squash);
 
-    // Compute limb kinematics
     let bob = Math.sin(t * 3.0) * 3;
     let bodyTilt = 0;
     let legL = [-20, 0];
     let legR = [20, 0];
     let armL = [-46, -108];
     let armR = [46, -108];
-    let sleeping = pose === "sleep";
+    const sleeping = pose === "sleep";
 
     if (pose === "walk" || pose === "run") {
       const freq = pose === "run" ? 11.0 : 6.4;
@@ -198,7 +191,6 @@ export class Stage2D {
       armR = [62 + Math.sin(t * 10) * 18, -238 + Math.cos(t * 10) * 8];
       armL = [-42, -102];
     } else if (sleeping) {
-      // Horizontal resting pose (NEVER standing upright while asleep!)
       ctx.translate(0, -34);
       ctx.rotate(-Math.PI * 0.48);
       bob = Math.sin(t * 1.6) * 2.5;
@@ -206,16 +198,36 @@ export class Stage2D {
 
     const hipY = -104 + bob;
     const shoulderY = -202 + bob;
-    const headY = -268 + bob;
+    const headY = (isChibi ? -260 : -268) + bob;
+    const headRx = isChibi ? 68 : 58;
+    const headRy = isChibi ? 58 : 58;
 
     ctx.save();
     ctx.rotate(bodyTilt);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = strokeCol;
-    ctx.lineWidth = isSilhouette ? 16 : 11;
 
-    // Legs (with natural knee bend)
+    // Optional Warm Rim-Light Offset Silhouette Pass (Iconic 2D Hoodie Shadow Look!)
+    if (rimColor) {
+      ctx.save();
+      ctx.fillStyle = rimColor;
+      ctx.beginPath();
+      ctx.ellipse(-7, headY, headRx + 2, headRy + 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (isHoodieShadow) {
+        ctx.beginPath();
+        ctx.ellipse(-34, shoulderY + 12, 34, 24, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.roundRect(-38, shoulderY - 4, 68, hipY - shoulderY + 16, 24);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Legs
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = isHoodieShadow || isNoir ? 15 : 11;
     const drawLimb = (x0, y0, x2, y2, bendDir) => {
       const mx = (x0 + x2) * 0.5 + bendDir * 14;
       const my = (y0 + y2) * 0.5;
@@ -224,65 +236,174 @@ export class Stage2D {
       ctx.quadraticCurveTo(mx, my, x2, y2);
       ctx.stroke();
     };
-
     drawLimb(-10, hipY, legL[0], legL[1], 1);
     drawLimb(10, hipY, legR[0], legR[1], 1);
 
-    // Torso
-    if (archetype === "stickman") {
+    // Layered Torso by Archetype
+    if (isStick) {
       ctx.beginPath();
       ctx.moveTo(0, hipY);
       ctx.lineTo(0, shoulderY);
       ctx.stroke();
+    } else if (isHoodieShadow) {
+      // Bunched hood behind neck + crimson hoodie + kangaroo pocket + drawstrings!
+      ctx.fillStyle = outfitCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(-26, shoulderY + 12, 34, 22, -0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(-32, shoulderY - 4, 64, hipY - shoulderY + 16, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // Kangaroo pocket
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.roundRect(-20, hipY - 32, 40, 28, 8);
+      ctx.fill();
+
+      // White hoodie drawstrings
+      ctx.strokeStyle = "#f8f0dc";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-6, shoulderY + 6); ctx.lineTo(-6, shoulderY + 42);
+      ctx.moveTo(10, shoulderY + 6); ctx.lineTo(10, shoulderY + 38);
+      ctx.stroke();
+    } else if (isChibi) {
+      // Cozy vintage coat + golden vest + white collar + tie!
+      ctx.fillStyle = outfitCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.roundRect(-34, shoulderY - 4, 68, hipY - shoulderY + 18, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = opts.vestColor || "#d8a645";
+      ctx.beginPath();
+      ctx.moveTo(-16, shoulderY); ctx.lineTo(16, shoulderY); ctx.lineTo(22, hipY + 12); ctx.lineTo(-22, hipY + 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff9ee";
+      ctx.beginPath();
+      ctx.moveTo(-15, shoulderY - 2); ctx.lineTo(0, shoulderY + 24); ctx.lineTo(15, shoulderY - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#5c3c2e";
+      ctx.beginPath();
+      ctx.moveTo(-4, shoulderY + 12); ctx.lineTo(4, shoulderY + 12); ctx.lineTo(6, hipY - 8); ctx.lineTo(0, hipY); ctx.lineTo(-6, hipY - 8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (isNoir) {
+      // Long dark noir trenchcoat + glowing golden buttons & pocket chain!
+      ctx.fillStyle = outfitCol;
+      ctx.beginPath();
+      ctx.roundRect(-36, shoulderY - 6, 72, hipY - shoulderY + 46, 20);
+      ctx.fill();
+      ctx.fillStyle = "#2b2f40";
+      ctx.beginPath();
+      ctx.roundRect(-30, shoulderY - 12, 60, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = "#fde047";
+      for (const by of [shoulderY + 24, shoulderY + 48, shoulderY + 72]) {
+        for (const bx of [-10, 10]) {
+          ctx.beginPath(); ctx.arc(bx, by, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-10, shoulderY + 48); ctx.quadraticCurveTo(4, shoulderY + 66, 22, shoulderY + 64); ctx.stroke();
     } else {
       ctx.fillStyle = outfitCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.roundRect(-28, shoulderY - 4, 56, hipY - shoulderY + 12, 22);
       ctx.fill();
-      if (!isSilhouette) {
-        ctx.lineWidth = 6;
-        ctx.stroke();
-      }
-      ctx.lineWidth = isSilhouette ? 16 : 11;
+      ctx.stroke();
     }
 
-    // Arms
-    drawLimb(-18, shoulderY + 12, armL[0], armL[1], -0.6);
-    drawLimb(18, shoulderY + 12, armR[0], armR[1], 0.6);
+    // Arms + Fists
+    ctx.strokeStyle = isHoodieShadow ? outfitCol : strokeCol;
+    ctx.lineWidth = isHoodieShadow ? 16 : isNoir ? 15 : 11;
+    drawLimb(-20, shoulderY + 12, armL[0], armL[1], -0.6);
+    drawLimb(20, shoulderY + 12, armR[0], armR[1], 0.6);
+    if (isHoodieShadow) {
+      ctx.fillStyle = "#0c0d13";
+      ctx.beginPath(); ctx.arc(armL[0], armL[1], 11, 0, Math.PI * 2); ctx.arc(armR[0], armR[1], 11, 0, Math.PI * 2); ctx.fill();
+    }
 
-    // Optional signature scarf/accent
     if (opts.accentColor) {
       ctx.fillStyle = opts.accentColor;
       ctx.beginPath();
-      ctx.roundRect(-26, shoulderY - 12, 52, 18, 9);
+      ctx.roundRect(-28, shoulderY - 12, 56, 18, 9);
       ctx.fill();
     }
 
     // Head
-    const headR = 56;
-    ctx.fillStyle = headFill;
+    if (isChibi) {
+      const hg = ctx.createRadialGradient(-16, headY - 18, 12, 0, headY, headRx);
+      hg.addColorStop(0, "#ffffff");
+      hg.addColorStop(0.75, "#f5eff3");
+      hg.addColorStop(1, "#dcd0de");
+      ctx.fillStyle = hg;
+    } else {
+      ctx.fillStyle = headFill;
+    }
     ctx.beginPath();
-    ctx.arc(0, headY, headR, 0, Math.PI * 2);
+    ctx.ellipse(0, headY, headRx, headRy, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (!isSilhouette) {
-      ctx.lineWidth = 7;
+    if (!isHoodieShadow && !isNoir) {
+      ctx.lineWidth = 6.5;
       ctx.strokeStyle = strokeCol;
       ctx.stroke();
     }
 
-    // Draw expressive face + Rhubarb lip-sync onto head!
+    // Headgear for Chibi (flat cap + sideburn) or Noir (wide-brim fedora!)
+    if (isChibi) {
+      ctx.fillStyle = opts.hairColor || "#5c3927";
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(40, headY - 44); ctx.quadraticCurveTo(68, headY - 26, 62, headY + 6);
+      ctx.lineTo(48, headY); ctx.lineTo(48, headY - 20); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = opts.hatColor || "#734f36";
+      ctx.beginPath();
+      ctx.moveTo(-66, headY - 28);
+      ctx.quadraticCurveTo(-30, headY - 76, 30, headY - 66);
+      ctx.quadraticCurveTo(62, headY - 58, 64, headY - 36);
+      ctx.quadraticCurveTo(8, headY - 48, -66, headY - 28);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (isNoir) {
+      ctx.fillStyle = "#262436";
+      ctx.beginPath(); ctx.ellipse(0, headY - 42, 86, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-44, headY - 92, 88, 52, 18); ctx.fill();
+      ctx.fillStyle = "#a62639"; ctx.fillRect(-43, headY - 52, 86, 9);
+    }
+
+    // Expressive Face + Rhubarb Lip Sync
     drawCartoonFace(this._faceCtx, 512, 512, {
       expr: sleeping ? "neutral" : opts.expr || "neutral",
       viseme: sleeping ? "X" : opts.viseme || "X",
       blink: sleeping ? 1.0 : opts.blink || 0,
       lookX: opts.lookX || 0,
       lookY: opts.lookY || 0,
-      faceTheme,
-      eyeColor: opts.eyeColor || "#ffffff",
+      eyeStyle,
+      eyeColor: opts.eyeColor,
       sweat: opts.sweat,
       blush: opts.blush,
     });
-    ctx.drawImage(this._faceCanvas, -headR * 0.95, headY - headR * 0.95, headR * 1.9, headR * 1.9);
+    ctx.drawImage(this._faceCanvas, -headRx * 0.96, headY - headRy * 0.96, headRx * 1.92, headRy * 1.92);
 
     ctx.restore();
     ctx.restore();

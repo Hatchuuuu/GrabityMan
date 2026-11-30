@@ -30,13 +30,16 @@ function toTexture(canvas, repeatX = 1, repeatY = 1, isSRGB = true) {
 
 /**
  * GrabityMan Universal Expressive Cartoon Face Renderer (512x512).
- * Supports ALL character archetypes & skin tones:
- * - faceTheme: "dark_ink" (light/medium/warm skin tones) OR
- *              "glow_light" (luminous white/colored features for shadow/silhouette/"blackman" characters!)
- * - 12 expressions: neutral, happy, angry, confused, suspicious, shocked,
- *   terrified, embarrassed, smug, crying, evil_grin, deadpan
- * - Full Rhubarb Lip Sync visemes: A-H, X
- * - Natural blink + sleeping closed-eye state
+ *
+ * Supports ALL 4 signature character face styles + 12 expressions + Rhubarb lip sync:
+ *   - eyeStyle: "standard"     -> crisp stylized cartoon eyes (works on any skin tone)
+ *   - eyeStyle: "cream_big"    -> large warm cream eyes + dark pupils & cream smile (2D/3D Hoodie Shadow style)
+ *   - eyeStyle: "glow_slit"    -> luminous glowing amber/cyan narrow eyes with bloom halo (3D Noir Shadow Detective style)
+ *   - eyeStyle: "comic_chibi"  -> hand-inked dark-brown linework + rosy hatched cheek blush + smug side-eye (Chibi Storytime style)
+ *   - faceTheme: "dark_ink" | "glow_light"
+ *   - Expressions: neutral, happy, angry, confused, suspicious, shocked, terrified,
+ *                  embarrassed, smug, crying, evil_grin, deadpan
+ *   - Rhubarb Lip Sync visemes: A-H, X + sleeping closed eyelids (blink >= 0.9)
  */
 export function drawCartoonFace(ctx, w, h, opts = {}) {
   const expr = opts.expr || "neutral";
@@ -44,32 +47,137 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
   const blink = opts.blink || 0;
   const lookX = Math.max(-1, Math.min(1, opts.lookX || 0));
   const lookY = Math.max(-1, Math.min(1, opts.lookY || 0));
-  const faceTheme = opts.faceTheme || "dark_ink"; // "dark_ink" | "glow_light"
-  const ink = opts.inkColor || (faceTheme === "glow_light" ? "#f8fafc" : "#16171d");
-  const pupilCol = faceTheme === "glow_light" ? "#0f172a" : ink;
-  const scleraCol = opts.eyeColor || "#ffffff";
+  const eyeStyle = opts.eyeStyle || "standard";
+  const faceTheme =
+    opts.faceTheme ||
+    (eyeStyle === "cream_big" || eyeStyle === "glow_slit" ? "glow_light" : "dark_ink");
+
+  const ink =
+    opts.inkColor ||
+    (eyeStyle === "comic_chibi"
+      ? "#2b1b16"
+      : eyeStyle === "cream_big"
+      ? "#fce9b8"
+      : eyeStyle === "glow_slit"
+      ? "#fde047"
+      : faceTheme === "glow_light"
+      ? "#f8fafc"
+      : "#16171d");
+
+  const pupilCol = faceTheme === "glow_light" ? "#0b0d14" : ink;
+  const scleraCol =
+    opts.eyeColor ||
+    (eyeStyle === "cream_big" ? "#fce9b8" : eyeStyle === "glow_slit" ? "#fde047" : "#ffffff");
   const mouthFill = faceTheme === "glow_light" ? "#1e293b" : "#2b121b";
-  const blush = !!opts.blush || expr === "embarrassed";
+  const blush = !!opts.blush || expr === "embarrassed" || eyeStyle === "comic_chibi";
   const sweat = !!opts.sweat || expr === "embarrassed" || expr === "terrified" || expr === "shocked";
 
   ctx.clearRect(0, 0, w, h);
 
   const cx = w * 0.5;
-  const eyeY = h * 0.43;
-  const eyeSep = w * 0.145;
-  const mouthY = h * 0.66;
+  const eyeY = h * 0.48;
+  const eyeSep = eyeStyle === "glow_slit" ? w * 0.13 : eyeStyle === "cream_big" ? w * 0.165 : w * 0.155;
+  const mouthY = h * 0.71;
 
-  if (blush) {
-    ctx.save();
-    ctx.fillStyle = faceTheme === "glow_light" ? "rgba(251, 113, 133, 0.52)" : "rgba(242, 118, 128, 0.36)";
+  // Dedicated Luminous Glowing Slit-Eye Mode (Noir Shadow Detective style)
+  if (eyeStyle === "glow_slit") {
     for (const side of [-1, 1]) {
+      const ex = cx + side * eyeSep + lookX * 14;
+      const ey = eyeY + lookY * 10;
+      if (blink > 0.45 && expr !== "shocked" && expr !== "terrified") {
+        ctx.save();
+        ctx.strokeStyle = scleraCol;
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(ex - 26, ey + 2);
+        ctx.quadraticCurveTo(ex, ey + 9, ex + 26, ey + 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      const rx = expr === "shocked" || expr === "terrified" ? 34 : 30;
+      const ry = expr === "shocked" || expr === "terrified" ? 22 : expr === "angry" ? 11 : 13;
+      const tilt =
+        expr === "angry" || expr === "evil_grin"
+          ? side * -0.24
+          : expr === "suspicious" || expr === "smug"
+          ? side < 0 ? 0.08 : -0.14
+          : 0;
+
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(tilt);
+      // Soft outer glow halo
+      const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, rx * 2.1);
+      halo.addColorStop(0.0, scleraCol);
+      halo.addColorStop(0.45, "rgba(253, 224, 71, 0.42)");
+      halo.addColorStop(1.0, "rgba(253, 224, 71, 0.0)");
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.ellipse(cx + side * (eyeSep + 28), eyeY + 34, 24, 13, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, rx * 2.1, 0, Math.PI * 2);
       ctx.fill();
+
+      // Core glowing almond eye
+      ctx.fillStyle = scleraCol;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hot white inner highlight
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 0.56, ry * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Optional subtle glowing mouth only while speaking (viseme !== "X")
+    if (viseme !== "X" && opts.showSlitMouth) {
+      ctx.save();
+      ctx.strokeStyle = scleraCol;
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      const mw = viseme === "D" ? 28 : viseme === "B" ? 22 : 16;
+      const mh = viseme === "D" ? 14 : viseme === "C" ? 10 : 5;
+      ctx.beginPath();
+      ctx.ellipse(cx, mouthY, mw, mh, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    return;
+  }
+
+  // Soft cheek blush (warm hatched storybook blush for comic_chibi!)
+  if (blush && eyeStyle !== "cream_big") {
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const bx = cx + side * (eyeSep + 36);
+      const by = eyeY + 42;
+      const bg = ctx.createRadialGradient(bx, by, 4, bx, by, 44);
+      bg.addColorStop(0, eyeStyle === "comic_chibi" ? "rgba(232, 122, 98, 0.56)" : "rgba(242, 118, 128, 0.38)");
+      bg.addColorStop(1, "rgba(232, 122, 98, 0.0)");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 44, 28, -0.15 * side, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (eyeStyle === "comic_chibi") {
+        ctx.strokeStyle = "rgba(216, 98, 76, 0.38)";
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = "round";
+        for (let k = -14; k <= 14; k += 10) {
+          ctx.beginPath();
+          ctx.moveTo(bx + k - 8, by + 10);
+          ctx.lineTo(bx + k + 8, by - 10);
+          ctx.stroke();
+        }
+      }
     }
     ctx.restore();
   }
 
+  // Comic sweat drop on temple
   if (sweat) {
     ctx.save();
     const sx = cx + w * 0.255;
@@ -99,6 +207,7 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
     ctx.restore();
   };
 
+  // Eyes + Eyebrows
   for (const side of [-1, 1]) {
     const ex = cx + side * eyeSep;
     const ey = eyeY;
@@ -109,29 +218,29 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
       ctx.lineWidth = 8.5;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(ex - 18, ey + 2);
-      ctx.quadraticCurveTo(ex, ey + 9, ex + 18, ey + 2);
+      ctx.moveTo(ex - 20, ey + 2);
+      ctx.quadraticCurveTo(ex, ey + 10, ex + 20, ey + 2);
       ctx.stroke();
       ctx.restore();
-      drawBrow(ex - 20, ey - 28, ex, ey - 34, ex + 20, ey - 28, 9);
+      if (eyeStyle !== "cream_big") drawBrow(ex - 20, ey - 28, ex, ey - 34, ex + 20, ey - 28, 9);
       continue;
     }
 
-    if (expr === "happy") {
+    if (expr === "happy" && eyeStyle !== "cream_big") {
       ctx.save();
       ctx.strokeStyle = ink;
       ctx.lineWidth = 9.5;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.arc(ex, ey + 9, 18, Math.PI * 1.15, Math.PI * 1.85, false);
+      ctx.arc(ex, ey + 9, 19, Math.PI * 1.15, Math.PI * 1.85, false);
       ctx.stroke();
       ctx.restore();
       drawBrow(ex - 20, ey - 28, ex, ey - 39, ex + 20, ey - 28, 9);
     } else if (expr === "shocked" || expr === "terrified") {
-      const r = expr === "terrified" ? 25 : 23;
+      const r = expr === "terrified" ? 28 : 26;
       ctx.save();
       ctx.fillStyle = scleraCol;
-      ctx.strokeStyle = ink;
+      ctx.strokeStyle = faceTheme === "glow_light" ? "#0b0d14" : ink;
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.arc(ex, ey, r, 0, Math.PI * 2);
@@ -140,13 +249,13 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
 
       ctx.fillStyle = pupilCol;
       ctx.beginPath();
-      ctx.arc(ex + lookX * 7, ey + lookY * 6, expr === "terrified" ? 6.2 : 7.5, 0, Math.PI * 2);
+      ctx.arc(ex + lookX * 7, ey + lookY * 6, expr === "terrified" ? 6.5 : 8.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       const lift = expr === "terrified" ? 12 : 8;
-      if (side < 0) drawBrow(ex - 22, ey - 30 - lift, ex, ey - 42 - lift, ex + 18, ey - 34 - lift, 9);
-      else drawBrow(ex - 18, ey - 34 - lift, ex, ey - 42 - lift, ex + 22, ey - 30 - lift, 9);
+      if (side < 0) drawBrow(ex - 22, ey - 32 - lift, ex, ey - 44 - lift, ex + 18, ey - 36 - lift, 9);
+      else drawBrow(ex - 18, ey - 36 - lift, ex, ey - 44 - lift, ex + 22, ey - 32 - lift, 9);
     } else if (expr === "crying") {
       ctx.save();
       ctx.strokeStyle = ink;
@@ -155,13 +264,9 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
       ctx.lineJoin = "round";
       ctx.beginPath();
       if (side < 0) {
-        ctx.moveTo(ex - 15, ey - 10);
-        ctx.lineTo(ex + 10, ey);
-        ctx.lineTo(ex - 15, ey + 10);
+        ctx.moveTo(ex - 15, ey - 10); ctx.lineTo(ex + 10, ey); ctx.lineTo(ex - 15, ey + 10);
       } else {
-        ctx.moveTo(ex + 15, ey - 10);
-        ctx.lineTo(ex - 10, ey);
-        ctx.lineTo(ex + 15, ey + 10);
+        ctx.moveTo(ex + 15, ey - 10); ctx.lineTo(ex - 10, ey); ctx.lineTo(ex + 15, ey + 10);
       }
       ctx.stroke();
       ctx.fillStyle = "#7ed8ff";
@@ -173,82 +278,121 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
       ctx.stroke();
       ctx.restore();
       drawBrow(ex - 20, ey - 22, ex, ey - 32, ex + 18, ey - 38, 8.5);
-    } else if (expr === "smug" || expr === "suspicious" || expr === "deadpan" || expr === "angry" || expr === "evil_grin") {
-      const lidRatio = expr === "angry" || expr === "evil_grin" ? 0.44 : expr === "deadpan" ? 0.52 : 0.40;
-      const topCut = ey - 17 + 34 * lidRatio;
+    } else if (
+      expr === "smug" ||
+      expr === "suspicious" ||
+      expr === "deadpan" ||
+      expr === "angry" ||
+      expr === "evil_grin" ||
+      (eyeStyle === "comic_chibi" && expr === "neutral")
+    ) {
+      const lidRatio = expr === "angry" || expr === "evil_grin" ? 0.44 : expr === "deadpan" ? 0.52 : 0.42;
+      const eyeR = eyeStyle === "cream_big" ? 36 : eyeStyle === "comic_chibi" ? 30 : 26;
+      const topCut = ey - eyeR + eyeR * 2 * lidRatio;
 
       ctx.save();
       ctx.beginPath();
-      ctx.rect(ex - 24, topCut, 48, 42);
+      ctx.rect(ex - eyeR - 6, topCut, (eyeR + 6) * 2, eyeR * 2.2);
       ctx.clip();
       ctx.fillStyle = scleraCol;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = faceTheme === "glow_light" ? "#0b0d14" : ink;
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.ellipse(ex, ey, 19, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, eyeR, eyeR * 0.92, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
+      if (faceTheme !== "glow_light") ctx.stroke();
 
       ctx.fillStyle = pupilCol;
       ctx.beginPath();
-      ctx.arc(ex + lookX * 6.5, ey + 2 + lookY * 5, 9.5, 0, Math.PI * 2);
+      ctx.arc(ex + lookX * 7 + (eyeStyle === "comic_chibi" ? 6 : 0), ey + 3 + lookY * 5, 12.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       ctx.save();
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 7.5;
+      ctx.lineWidth = 9.5;
       ctx.lineCap = "round";
       const tilt = expr === "angry" || expr === "evil_grin" ? side * -5.5 : 0;
       ctx.beginPath();
-      ctx.moveTo(ex - 21, topCut + tilt);
-      ctx.lineTo(ex + 21, topCut - tilt);
+      ctx.moveTo(ex - eyeR - 4, topCut + tilt);
+      ctx.lineTo(ex + eyeR + 4, topCut - tilt);
       ctx.stroke();
       ctx.restore();
 
       if (expr === "angry" || expr === "evil_grin") {
-        if (side < 0) drawBrow(ex - 25, ey - 31, ex - 2, ey - 22, ex + 20, ey - 13, 11.5);
-        else drawBrow(ex - 20, ey - 13, ex + 2, ey - 22, ex + 25, ey - 31, 11.5);
-      } else if (expr === "smug") {
-        if (side < 0) drawBrow(ex - 23, ey - 24, ex, ey - 27, ex + 21, ey - 23, 10.5);
-        else drawBrow(ex - 21, ey - 34, ex, ey - 45, ex + 23, ey - 33, 10.5);
+        if (side < 0) drawBrow(ex - 28, ey - 36, ex - 2, ey - 26, ex + 24, ey - 16, 12.5);
+        else drawBrow(ex - 24, ey - 16, ex + 2, ey - 26, ex + 28, ey - 36, 12.5);
+      } else if (expr === "smug" || eyeStyle === "comic_chibi") {
+        if (side < 0) drawBrow(ex - 30, ey - 30, ex, ey - 32, ex + 28, ey - 30, 12.5);
+        else drawBrow(ex - 26, ey - 42, ex, ey - 62, ex + 28, ey - 40, 12.5);
       } else if (expr === "suspicious") {
-        if (side < 0) drawBrow(ex - 23, ey - 19, ex, ey - 20, ex + 21, ey - 18, 11);
-        else drawBrow(ex - 21, ey - 31, ex, ey - 40, ex + 23, ey - 32, 11);
+        if (side < 0) drawBrow(ex - 26, ey - 24, ex, ey - 25, ex + 24, ey - 22, 12);
+        else drawBrow(ex - 24, ey - 36, ex, ey - 48, ex + 26, ey - 36, 12);
       } else {
-        drawBrow(ex - 21, ey - 26, ex, ey - 28, ex + 21, ey - 26, 10.5);
+        drawBrow(ex - 25, ey - 32, ex, ey - 34, ex + 25, ey - 32, 11.5);
+      }
+    } else if (eyeStyle === "cream_big") {
+      // Iconic bright warm-cream round cartoon eyes with bold expressive dark pupils!
+      ctx.save();
+      ctx.fillStyle = scleraCol;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0b0d14";
+      ctx.beginPath();
+      ctx.arc(ex + 6 + lookX * 8, ey + lookY * 6, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (expr === "confused") {
+        if (side < 0) drawBrow(ex - 28, ey - 42, ex, ey - 46, ex + 26, ey - 40, 11);
+        else drawBrow(ex - 26, ey - 52, ex, ey - 66, ex + 28, ey - 52, 11);
       }
     } else {
-      // Neutral / Confused / Embarrassed
+      // Standard expressive dark oval OR bold stylized wide 3D film eyes with catchlight!
       ctx.save();
-      if (faceTheme === "glow_light") {
-        // Expressive glowing white oval eyes with subtle dark iris dot for silhouette characters
+      if (opts.filmEyes) {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 7.5;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 23, 29, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(ex + lookX * 6, ey + lookY * 5, 11.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex + lookX * 6 + 4, ey + lookY * 5 - 4.5, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (faceTheme === "glow_light") {
         ctx.fillStyle = scleraCol;
         ctx.beginPath();
-        ctx.ellipse(ex + lookX * 5, ey + lookY * 4, 15.5, 20.0, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex + lookX * 5, ey + lookY * 4, 21, 26, 0, 0, Math.PI * 2);
         ctx.fill();
         if (opts.silhouettePupils) {
           ctx.fillStyle = "#0b0f1c";
           ctx.beginPath();
-          ctx.arc(ex + lookX * 8, ey + lookY * 6, 6.2, 0, Math.PI * 2);
+          ctx.arc(ex + lookX * 8, ey + lookY * 6, 9, 0, Math.PI * 2);
           ctx.fill();
         }
       } else {
         ctx.fillStyle = ink;
         ctx.beginPath();
-        ctx.ellipse(ex + lookX * 5, ey + lookY * 4, 12.5, 16.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex + lookX * 5, ey + lookY * 4, 16, 21, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
       if (expr === "confused") {
-        if (side < 0) drawBrow(ex - 23, ey - 26, ex, ey - 29, ex + 21, ey - 24, 10.5);
-        else drawBrow(ex - 21, ey - 38, ex, ey - 50, ex + 23, ey - 38, 10.5);
+        if (side < 0) drawBrow(ex - 26, ey - 36, ex, ey - 39, ex + 24, ey - 34, 11.5);
+        else drawBrow(ex - 24, ey - 48, ex, ey - 60, ex + 26, ey - 48, 11.5);
       } else if (expr === "embarrassed") {
-        if (side < 0) drawBrow(ex - 22, ey - 24, ex, ey - 31, ex + 20, ey - 36, 10);
-        else drawBrow(ex - 20, ey - 36, ex, ey - 31, ex + 22, ey - 24, 10);
+        if (side < 0) drawBrow(ex - 25, ey - 34, ex, ey - 41, ex + 23, ey - 46, 11);
+        else drawBrow(ex - 23, ey - 46, ex, ey - 41, ex + 25, ey - 34, 11);
       } else {
-        drawBrow(ex - 21, ey - 30, ex, ey - 36, ex + 21, ey - 30, 10.5);
+        drawBrow(ex - 25, ey - 40, ex, ey - 47, ex + 25, ey - 40, 11.5);
       }
     }
   }
@@ -293,7 +437,13 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
     ctx.quadraticCurveTo(cx, mouthY + 7, cx + 22, mouthY + 3);
     ctx.stroke();
   } else {
-    if (expr === "happy") {
+    if (expr === "happy" && eyeStyle === "cream_big") {
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, mouthY - 2);
+      ctx.quadraticCurveTo(cx, mouthY + 20, cx + 26, mouthY - 2);
+      ctx.stroke();
+    } else if (expr === "happy") {
       const path = new Path2D();
       path.moveTo(cx - 28, mouthY - 2);
       path.quadraticCurveTo(cx, mouthY + 28, cx + 28, mouthY - 2);
@@ -333,11 +483,11 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
       ctx.stroke();
     } else if (expr === "shocked") {
       drawMouthOval(12, 15, false, false);
-    } else if (expr === "smug") {
-      ctx.lineWidth = 7;
+    } else if (expr === "smug" || eyeStyle === "comic_chibi") {
+      ctx.lineWidth = 7.5;
       ctx.beginPath();
       ctx.moveTo(cx - 17, mouthY + 4);
-      ctx.quadraticCurveTo(cx + 4, mouthY + 11, cx + 19, mouthY - 2);
+      ctx.quadraticCurveTo(cx + 4, mouthY + 9, cx + 20, mouthY - 3);
       ctx.stroke();
     } else if (expr === "confused" || expr === "embarrassed") {
       ctx.lineWidth = 7;
@@ -355,10 +505,10 @@ export function drawCartoonFace(ctx, w, h, opts = {}) {
       ctx.lineTo(cx + 16, mouthY + 4);
       ctx.stroke();
     } else {
-      ctx.lineWidth = 7;
+      ctx.lineWidth = eyeStyle === "cream_big" ? 9.5 : 7;
       ctx.beginPath();
-      ctx.moveTo(cx - 15, mouthY + 2);
-      ctx.quadraticCurveTo(cx, mouthY + 9, cx + 15, mouthY + 2);
+      ctx.moveTo(cx - 18, mouthY + 2);
+      ctx.quadraticCurveTo(cx, mouthY + 13, cx + 18, mouthY + 2);
       ctx.stroke();
     }
   }
@@ -376,9 +526,9 @@ export function makePaintedHairTexture(baseHex = "#3d271a", midHex = "#543726", 
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
   const rng = mulberry32(414);
-  ctx.strokeStyle = "rgba(25, 14, 8, 0.24)";
+  ctx.strokeStyle = "rgba(25, 14, 8, 0.22)";
   ctx.lineWidth = 4;
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 34; i++) {
     const x = rng() * 512;
     ctx.beginPath();
     ctx.moveTo(x, 0);
@@ -386,6 +536,21 @@ export function makePaintedHairTexture(baseHex = "#3d271a", midHex = "#543726", 
     ctx.stroke();
   }
   return toTexture(c);
+}
+
+export function makeSoftFabricTexture(baseHex = "#1b998b", accentHex = "#14786e") {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = accentHex;
+  ctx.globalAlpha = 0.22;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 256; i += 8) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+  }
+  return toTexture(c, 3, 3);
 }
 
 export function makeIllustratedWallTexture(topHex = "#3d4e66", midHex = "#4f6582", botHex = "#2d3b4f") {
@@ -398,14 +563,10 @@ export function makeIllustratedWallTexture(topHex = "#3d4e66", midHex = "#4f6582
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle inked vertical paneling + top/bottom corner ambient occlusion
   ctx.strokeStyle = "rgba(16, 20, 32, 0.18)";
   ctx.lineWidth = 3;
   for (let x = 32; x < 512; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 512);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
   }
   const aoTop = ctx.createLinearGradient(0, 0, 0, 72);
   aoTop.addColorStop(0, "rgba(10, 12, 22, 0.38)");
@@ -419,6 +580,25 @@ export function makeIllustratedWallTexture(topHex = "#3d4e66", midHex = "#4f6582
   ctx.fillStyle = aoBot;
   ctx.fillRect(0, 440, 512, 72);
   return toTexture(c, 4, 1);
+}
+
+export function makeBrickTileTexture(tileA = "#0d6e73", tileB = "#115e63", stripeHex = "#eab308", repeatX = 4, repeatY = 2) {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#08141c";
+  ctx.fillRect(0, 0, 512, 512);
+  const cols = 4, rows = 8;
+  const bw = 512 / cols, bh = 512 / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (bw * 0.5);
+    for (let col = -1; col <= cols; col++) {
+      ctx.fillStyle = r === 3 ? stripeHex : (r + col) % 2 === 0 ? tileA : tileB;
+      ctx.beginPath();
+      ctx.roundRect(col * bw + off + 4, r * bh + 4, bw - 8, bh - 8, 8);
+      ctx.fill();
+    }
+  }
+  return toTexture(c, repeatX, repeatY);
 }
 
 export function makeTileFloorTexture(colorA = "#3c5064", colorB = "#e5dfd0", repeat = 6) {

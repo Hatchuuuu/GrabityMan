@@ -1,12 +1,9 @@
 import * as THREE from "./three.module.js";
-import { drawCartoonFace, makePaintedHairTexture } from "./face_and_textures.js";
+import { drawCartoonFace, makePaintedHairTexture, makeSoftFabricTexture } from "./face_and_textures.js";
 import { buildContactShadow } from "./stage_core.js";
 
 export const INK_COLOR = 0x16171d;
 
-/**
- * Welded smooth vertex-normal BackSide outline (uniform thickness, zero corner gaps).
- */
 export function buildSmoothOutlineGeometry(srcGeo, thickness = 0.013) {
   const geo = srcGeo.clone();
   const pos = geo.attributes.position;
@@ -87,11 +84,12 @@ function makeCharacterMat(color, opts = {}) {
       map: opts.map || null,
       roughness: opts.roughness ?? 0.68,
       metalness: opts.metalness ?? 0.0,
-      sheen: opts.sheen ?? 0.48,
+      sheen: opts.sheen ?? 0.50,
       sheenRoughness: opts.sheenRoughness ?? 0.62,
       sheenColor: new THREE.Color(opts.sheenColor ?? 0xffdfb8),
       clearcoat: opts.clearcoat ?? 0.06,
-      envMapIntensity: opts.envMapIntensity ?? 0.52,
+      clearcoatRoughness: opts.clearcoatRoughness ?? 0.55,
+      envMapIntensity: opts.envMapIntensity ?? 0.54,
       emissive: opts.emissive ?? 0x000000,
       emissiveIntensity: opts.emissiveIntensity ?? 0.0,
     });
@@ -108,8 +106,67 @@ function makeCharacterMat(color, opts = {}) {
 }
 
 /**
+ * Ready-made Glowing Lantern Jar Prop (casts REAL warm amber bounce onto Noir coat & surroundings!).
+ */
+export function buildLanternJarProp(opts = {}) {
+  const glowHex = opts.glowColor ?? 0xffd166;
+  const g = new THREE.Group();
+  const jar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.088, 0.095, 0.22, 18),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xfff8dc,
+      emissive: glowHex,
+      emissiveIntensity: 1.55,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.92,
+    })
+  );
+  const lid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.068, 0.072, 0.046, 16),
+    makeCharacterMat(0xd99626, { organic: true, metalness: 0.65, roughness: 0.30 })
+  );
+  lid.position.y = 0.132;
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.044, 14, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  core.position.y = -0.01;
+  g.add(jar, lid, core);
+  if (opts.withLight !== false) {
+    const pt = new THREE.PointLight(glowHex, opts.lightIntensity ?? 3.6, 5.5, 1.8);
+    pt.position.set(0, 0, 0.06);
+    g.add(pt);
+  }
+  return g;
+}
+
+/**
+ * Ready-made Glowing Handheld Gadget / Scanner Prop (casts cool cyan bounce onto 3D character face!).
+ */
+export function buildGlowGadgetProp(opts = {}) {
+  const glowHex = opts.glowColor ?? 0x38bdf8;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    makeRoundedBoxGeo(0.14, 0.20, 0.032, 0.024, 0.008),
+    makeCharacterMat(0x0ea5e9, { organic: true, roughness: 0.36, clearcoat: 0.4 })
+  );
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.105, 0.125),
+    new THREE.MeshBasicMaterial({ color: glowHex })
+  );
+  screen.position.set(0, 0.015, 0.019);
+  g.add(body, screen);
+  if (opts.withLight !== false) {
+    const pt = new THREE.PointLight(glowHex, opts.lightIntensity ?? 2.8, 3.8, 1.8);
+    pt.position.set(0, 0.05, 0.14);
+    g.add(pt);
+  }
+  return g;
+}
+
+/**
  * Parallel-transport (Bishop frame) curved tubular limb (zero knee/elbow twist!).
- * Supports both thin stick limbs (radius 0.022) and tapered organic sleeves.
  */
 export class ArticulatedLimb {
   constructor(opts = {}) {
@@ -140,8 +197,6 @@ export class ArticulatedLimb {
     this.mat = makeCharacterMat(opts.color ?? INK_COLOR, {
       organic: !!opts.organic,
       roughness: opts.organic ? 0.72 : 0.88,
-      emissive: opts.emissive ?? 0x000000,
-      emissiveIntensity: opts.emissiveIntensity ?? 0.0,
     });
     this.tube = new THREE.Mesh(this.geo, this.mat);
     this.tube.castShadow = true;
@@ -168,7 +223,10 @@ export class ArticulatedLimb {
       const shoeGeo = new THREE.CapsuleGeometry(opts.organic ? 0.030 : 0.022, 0.068, 6, 12);
       shoeGeo.rotateX(Math.PI * 0.5);
       shoeGeo.scale(1.05, 0.65, 1.0);
-      const shoeMesh = new THREE.Mesh(shoeGeo, makeCharacterMat(opts.shoeColor ?? opts.color ?? INK_COLOR, { organic: !!opts.organic, roughness: 0.82 }));
+      const shoeMesh = new THREE.Mesh(
+        shoeGeo,
+        makeCharacterMat(opts.shoeColor ?? opts.color ?? INK_COLOR, { organic: !!opts.organic, roughness: 0.82 })
+      );
       shoeMesh.position.set(0, -0.008, 0.032);
       shoeMesh.castShadow = true;
       this.endCap.add(shoeMesh);
@@ -177,7 +235,10 @@ export class ArticulatedLimb {
       this.endCap = new THREE.Group();
       const handGeo = new THREE.SphereGeometry(opts.handRadius || (opts.organic ? 0.044 : 0.036), 12, 10);
       handGeo.scale(0.95, 1.12, 0.78);
-      const handMesh = new THREE.Mesh(handGeo, makeCharacterMat(opts.handColor ?? opts.color ?? INK_COLOR, { organic: !!opts.organic, roughness: 0.78 }));
+      const handMesh = new THREE.Mesh(
+        handGeo,
+        makeCharacterMat(opts.handColor ?? opts.color ?? INK_COLOR, { organic: !!opts.organic, roughness: 0.78 })
+      );
       handMesh.castShadow = true;
       this.endCap.add(handMesh);
       this.group.add(this.endCap);
@@ -234,13 +295,19 @@ export class ArticulatedLimb {
 }
 
 /**
- * GrabityMan Modular Character Builder — NEVER locks users to one character look!
+ * GrabityMan Studio 3D Character Kit — Full support for ALL 4 flagship aesthetics + custom builds!
  *
- * Supported archetypes:
- *   - "stickman"    : Classic clean stick figure (custom color, line weight, optional hat/scarf)
- *   - "silhouette"  : Sleek solid shadow / "blackman" figure with luminous white/colored eyes & signature accent
- *   - "noodle_3d"   : Stylized clothed cartoon noodle-limb character (any skin tone, hair, outfit, ink outline)
- *   - "organic_3d"  : Warm Pixar/animated-film MeshPhysicalMaterial character (zero black outer shell)
+ * Archetypes:
+ *   - "stickman"     : Pure clean 3D stickman (custom color/accessories)
+ *   - "silhouette"   : Shadow / "Blackman" or Noir Detective (glowing amber slit eyes OR cream eyes,
+ *                      fedora hat, trenchcoat w/ glowing gold buttons & pocket chain, or crimson hoodie!)
+ *   - "noodle_3d"    : Stylized cartoon noodle-limb character (any skin tone, welded ink outline)
+ *   - "organic_3d"   : Warm animated-film MeshPhysicalMaterial character (puffer jacket + scarf,
+ *                      zip hoodie + drawstrings + backpack straps, silky bob/swept hair, satin skin)
+ *
+ * Outfits: "auto" | "stick" | "trenchcoat" | "puffer_jacket" | "zip_hoodie" | "hoodie_shadow" | "classic_suit"
+ * Headgear: "none" | "fedora" | "flat_cap" | "hair_bob" | "hair_swept" | "peaked_cap"
+ * EyeStyle: "standard" | "cream_big" | "glow_slit" | "comic_chibi"
  */
 export class GrabityCharacter {
   constructor(opts = {}) {
@@ -249,9 +316,22 @@ export class GrabityCharacter {
     const isStick = this.archetype === "stickman";
     const isSilhouette = this.archetype === "silhouette";
 
+    this.outfit =
+      opts.outfit ||
+      (isStick ? "stick" : isSilhouette ? "trenchcoat" : isOrganic ? "puffer_jacket" : "hoodie_shadow");
+    this.headgear =
+      opts.headgear ||
+      (isSilhouette && this.outfit === "trenchcoat"
+        ? "fedora"
+        : isOrganic
+        ? "hair_swept"
+        : "none");
+
+    this.eyeStyle = opts.eyeStyle || (isSilhouette ? (this.outfit === "trenchcoat" ? "glow_slit" : "cream_big") : "standard");
     this.faceTheme = opts.faceTheme || (isSilhouette ? "glow_light" : "dark_ink");
-    this.eyeColor = opts.eyeColor || "#ffffff";
-    this.inkColor = opts.inkColor || (this.faceTheme === "glow_light" ? "#f8fafc" : "#16171d");
+    this.eyeColor = opts.eyeColor || (this.eyeStyle === "glow_slit" ? "#fde047" : this.eyeStyle === "cream_big" ? "#fce9b8" : "#ffffff");
+    this.inkColor = opts.inkColor || undefined;
+    this.filmEyes = opts.filmEyes ?? isOrganic;
     this.silhouettePupils = opts.silhouettePupils ?? false;
 
     this.root = new THREE.Group();
@@ -259,47 +339,68 @@ export class GrabityCharacter {
     this.bodyPivot.position.set(0, 0.78, 0);
     this.root.add(this.bodyPivot);
 
-    // Grounded contact shadow disc right under feet
     this.contactShadow = buildContactShadow(0.42, 0.34, 0.48);
     this.root.add(this.contactShadow);
 
     const bodyColor =
       opts.bodyColor ??
-      (isSilhouette ? 0x11131b : isStick ? 0x16171d : 0x2f5da8);
+      (isSilhouette
+        ? this.outfit === "hoodie_shadow" ? 0xc9382b : 0x1a1c26
+        : isStick
+        ? 0x16171d
+        : this.outfit === "puffer_jacket"
+        ? 0x1b998b
+        : this.outfit === "zip_hoodie"
+        ? 0xe3552b
+        : 0x2f5da8);
     const headColor =
       opts.headColor ??
-      (isSilhouette ? 0x11131b : isStick ? 0xf8fafc : 0xe8b896);
+      (isSilhouette ? 0x13151d : isStick ? 0xf8fafc : isOrganic ? 0xf7e3d4 : 0xe8b896);
     const limbColor =
       opts.limbColor ??
-      (isSilhouette ? 0x11131b : isStick ? 0x16171d : isOrganic ? bodyColor : INK_COLOR);
-    const handColor = opts.handColor ?? (isOrganic ? headColor : limbColor);
-    const shoeColor = opts.shoeColor ?? (isSilhouette ? 0x11131b : 0x1c1f28);
-    const useOutline = opts.outline !== undefined ? opts.outline : !isOrganic && !isSilhouette;
+      (isSilhouette ? (this.outfit === "hoodie_shadow" ? bodyColor : 0x1c1e28) : isStick ? 0x16171d : isOrganic ? bodyColor : INK_COLOR);
+    const handColor = opts.handColor ?? (isSilhouette && this.outfit === "trenchcoat" ? 0x8b6844 : isOrganic ? headColor : 0x13151d);
+    const shoeColor = opts.shoeColor ?? 0x161822;
+    const useOutline = opts.outline !== undefined ? opts.outline : !isOrganic && !(isSilhouette && this.outfit === "trenchcoat");
 
-    // 1. Torso
-    if (isStick) {
+    // 1. Layered 3D Torso & Outfit Builder
+    if (this.outfit === "stick") {
       const spineGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.68, 12);
       this.torsoMesh = new THREE.Mesh(spineGeo, makeCharacterMat(bodyColor, { roughness: 0.85 }));
       this.torsoMesh.position.y = 0.34;
       this.torsoMesh.castShadow = true;
       this.bodyPivot.add(this.torsoMesh);
     } else {
-      const torsoPts = [
-        new THREE.Vector2(0.01, 0.0),
-        new THREE.Vector2(isOrganic ? 0.14 : 0.125, 0.03),
-        new THREE.Vector2(isOrganic ? 0.185 : 0.165, 0.24),
-        new THREE.Vector2(isOrganic ? 0.195 : 0.172, 0.50),
-        new THREE.Vector2(isOrganic ? 0.145 : 0.135, 0.64),
-        new THREE.Vector2(0.055, 0.69),
-        new THREE.Vector2(0.01, 0.70),
-      ];
-      const torsoGeo = new THREE.LatheGeometry(torsoPts, 28);
-      torsoGeo.scale(1.0, 1.0, isOrganic ? 0.84 : 0.76);
+      const isLongCoat = this.outfit === "trenchcoat";
+      const torsoPts = isLongCoat
+        ? [
+            new THREE.Vector2(0.01, -0.32),
+            new THREE.Vector2(0.245, -0.30),
+            new THREE.Vector2(0.215, 0.05),
+            new THREE.Vector2(0.195, 0.46),
+            new THREE.Vector2(0.155, 0.64),
+            new THREE.Vector2(0.06, 0.69),
+            new THREE.Vector2(0.01, 0.70),
+          ]
+        : [
+            new THREE.Vector2(0.01, 0.0),
+            new THREE.Vector2(isOrganic ? 0.15 : 0.128, 0.03),
+            new THREE.Vector2(isOrganic ? 0.195 : 0.168, 0.24),
+            new THREE.Vector2(isOrganic ? 0.205 : 0.175, 0.50),
+            new THREE.Vector2(isOrganic ? 0.155 : 0.138, 0.64),
+            new THREE.Vector2(0.058, 0.69),
+            new THREE.Vector2(0.01, 0.70),
+          ];
+      const torsoGeo = new THREE.LatheGeometry(torsoPts, 30);
+      torsoGeo.scale(1.0, 1.0, isOrganic || isLongCoat ? 0.86 : 0.78);
+      const bodyHexStr = "#" + new THREE.Color(bodyColor).getHexString();
+      const fabricTex = isOrganic ? makeSoftFabricTexture(bodyHexStr, "#0c1420") : null;
       this.torsoMesh = new THREE.Mesh(
         torsoGeo,
         makeCharacterMat(bodyColor, {
-          organic: isOrganic,
-          roughness: isSilhouette ? 0.94 : isOrganic ? 0.72 : 0.88,
+          organic: isOrganic || isLongCoat,
+          map: fabricTex,
+          roughness: isLongCoat ? 0.86 : isOrganic ? 0.72 : 0.88,
         })
       );
       this.torsoMesh.castShadow = true;
@@ -307,43 +408,23 @@ export class GrabityCharacter {
       if (useOutline) addSmoothOutline(this.torsoMesh, 0.013, INK_COLOR);
       this.bodyPivot.add(this.torsoMesh);
 
-      // Optional accent scarf / collar / tie / belt for instant visual richness
-      if (opts.accentColor) {
-        const scarf = new THREE.Mesh(
-          new THREE.TorusGeometry(0.115, 0.032, 10, 24),
-          makeCharacterMat(opts.accentColor, { organic: isOrganic, roughness: 0.72 })
-        );
-        scarf.rotation.x = Math.PI * 0.5;
-        scarf.position.set(0, 0.665, 0.01);
-        scarf.castShadow = true;
-        if (useOutline) addSmoothOutline(scarf, 0.008, INK_COLOR);
-        this.bodyPivot.add(scarf);
-      }
-      if (opts.beltColor) {
-        const belt = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.168, 0.168, 0.055, 24),
-          makeCharacterMat(opts.beltColor, { organic: isOrganic, roughness: 0.65 })
-        );
-        belt.scale.set(1.0, 1.0, isOrganic ? 0.86 : 0.79);
-        belt.position.y = 0.19;
-        this.bodyPivot.add(belt);
-      }
+      this._buildOutfitDetails({ isOrganic, isLongCoat, bodyColor, useOutline, opts });
     }
 
     // 2. Head & Curved Expressive Face Canvas
     this.headGroup = new THREE.Group();
-    this.headGroup.position.set(0, 0.925, 0);
+    this.headGroup.position.set(0, 0.928, 0);
     this.bodyPivot.add(this.headGroup);
 
-    const headRadius = opts.headRadius ?? (isStick ? 0.215 : 0.228);
+    const headRadius = opts.headRadius ?? (isStick ? 0.215 : 0.232);
     const headGeo = new THREE.SphereGeometry(headRadius, 36, 26);
     headGeo.scale(1.0, 1.06, 0.94);
     this.headMesh = new THREE.Mesh(
       headGeo,
       makeCharacterMat(headColor, {
-        organic: isOrganic,
-        roughness: isSilhouette ? 0.94 : isOrganic ? 0.54 : 0.90,
-        sheen: isOrganic ? 0.42 : 0.0,
+        organic: isOrganic || (isSilhouette && this.outfit === "trenchcoat"),
+        roughness: isSilhouette ? 0.88 : isOrganic ? 0.52 : 0.90,
+        sheen: isOrganic ? 0.42 : 0.15,
       })
     );
     this.headMesh.castShadow = true;
@@ -359,17 +440,19 @@ export class GrabityCharacter {
     this.faceTex.colorSpace = THREE.SRGBColorSpace;
 
     const faceGeo = new THREE.SphereGeometry(
-      headRadius + 0.004,
+      headRadius + 0.0045,
       28,
       20,
-      Math.PI * 0.27,
-      Math.PI * 0.46,
-      Math.PI * 0.20,
-      Math.PI * 0.60
+      Math.PI * 0.26,
+      Math.PI * 0.48,
+      Math.PI * 0.28,
+      Math.PI * 0.54
     );
     faceGeo.scale(1.0, 1.06, 0.94);
+    // Boost color > 1.0 for glowing slit eyes so Dual-Scale Soft Bloom catches them cleanly!
     const faceMat = new THREE.MeshBasicMaterial({
       map: this.faceTex,
+      color: this.eyeStyle === "glow_slit" ? new THREE.Color(1.5, 1.45, 1.15) : 0xffffff,
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -379,35 +462,33 @@ export class GrabityCharacter {
     this.facePatch.userData = { noInk: true };
     this.headGroup.add(this.facePatch);
 
-    // Optional Hair / Hat
-    if (opts.hairStyle === "swept" || opts.hairColor) {
-      const hHex = opts.hairColor || "#2c1e16";
-      const hairTex = makePaintedHairTexture(hHex, hHex, "#5c4234");
-      const hairMat = makeCharacterMat(0xffffff, {
-        map: hairTex,
-        organic: isOrganic,
-        roughness: isOrganic ? 0.46 : 0.86,
-        clearcoat: isOrganic ? 0.20 : 0.0,
-      });
-      const capGeo = new THREE.SphereGeometry(headRadius + 0.015, 32, 22, 0, Math.PI * 2, 0, Math.PI * 0.48);
-      capGeo.scale(1.01, 1.06, 0.97);
-      const hairCap = new THREE.Mesh(capGeo, hairMat);
-      hairCap.rotation.x = -0.15;
-      hairCap.position.y = 0.012;
-      hairCap.castShadow = true;
-      if (useOutline) addSmoothOutline(hairCap, 0.009, INK_COLOR);
-      this.headGroup.add(hairCap);
-    }
+    // 3. Modeled 3D Headgear & Silky Sculpted Hair
+    this._buildHeadgear({ headRadius, isOrganic, useOutline, opts });
 
-    // 3. Articulated Limbs
-    const limbOpts = isOrganic
-      ? { organic: true, rStart: 0.052, rMid: 0.042, rEnd: 0.034, color: limbColor }
-      : { organic: false, radius: isSilhouette ? 0.034 : 0.023, color: limbColor };
+    // 4. Articulated Limbs
+    const limbOpts =
+      isOrganic || (isSilhouette && this.outfit === "trenchcoat")
+        ? { organic: true, rStart: 0.052, rMid: 0.042, rEnd: 0.034, color: limbColor }
+        : { organic: false, radius: isSilhouette ? 0.036 : 0.023, color: limbColor };
 
     this.leftArm = new ArticulatedLimb({ ...limbOpts, endType: "hand", handColor });
     this.rightArm = new ArticulatedLimb({ ...limbOpts, endType: "hand", handColor });
-    this.leftLeg = new ArticulatedLimb({ ...limbOpts, endType: "shoe", shoeColor, rStart: isOrganic ? 0.058 : limbOpts.radius, rEnd: isOrganic ? 0.038 : limbOpts.radius });
-    this.rightLeg = new ArticulatedLimb({ ...limbOpts, endType: "shoe", shoeColor, rStart: isOrganic ? 0.058 : limbOpts.radius, rEnd: isOrganic ? 0.038 : limbOpts.radius });
+    this.leftLeg = new ArticulatedLimb({
+      ...limbOpts,
+      color: isOrganic ? opts.pantsColor ?? 0x263145 : limbColor,
+      endType: "shoe",
+      shoeColor,
+      rStart: isOrganic ? 0.058 : limbOpts.radius,
+      rEnd: isOrganic ? 0.038 : limbOpts.radius,
+    });
+    this.rightLeg = new ArticulatedLimb({
+      ...limbOpts,
+      color: isOrganic ? opts.pantsColor ?? 0x263145 : limbColor,
+      endType: "shoe",
+      shoeColor,
+      rStart: isOrganic ? 0.058 : limbOpts.radius,
+      rEnd: isOrganic ? 0.038 : limbOpts.radius,
+    });
     this.bodyPivot.add(this.leftArm.group, this.rightArm.group, this.leftLeg.group, this.rightLeg.group);
 
     this.heldPropRight = null;
@@ -415,6 +496,191 @@ export class GrabityCharacter {
     this._lastFaceKey = "";
     this.updateFace({ expr: "neutral", viseme: "X", blink: 0 });
     this.poseIdle(0);
+  }
+
+  _buildOutfitDetails({ isOrganic, bodyColor, useOutline, opts }) {
+    if (this.outfit === "trenchcoat") {
+      // Puffy dark collar
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.132, 0.042, 12, 26),
+        makeCharacterMat(opts.collarColor ?? 0x272a38, { organic: true, roughness: 0.82 })
+      );
+      collar.rotation.x = Math.PI * 0.5;
+      collar.position.set(0, 0.655, 0.01);
+      this.bodyPivot.add(collar);
+
+      // Glowing gold double-breasted buttons + pocket-watch chain (Image 3 signature!)
+      const goldGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xfde047,
+        emissive: 0xfacc15,
+        emissiveIntensity: 1.45,
+        roughness: 0.25,
+        metalness: 0.6,
+      });
+      for (const y of [0.46, 0.30, 0.14]) {
+        for (const x of [-0.068, 0.068]) {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), goldGlowMat);
+          btn.position.set(x, y, 0.172);
+          this.bodyPivot.add(btn);
+        }
+      }
+      const chainCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.068, 0.30, 0.174),
+        new THREE.Vector3(0.015, 0.21, 0.186),
+        new THREE.Vector3(0.115, 0.20, 0.165),
+      ]);
+      const chain = new THREE.Mesh(new THREE.TubeGeometry(chainCurve, 16, 0.007, 8, false), goldGlowMat);
+      this.bodyPivot.add(chain);
+    } else if (this.outfit === "puffer_jacket") {
+      // Quilted horizontal puffer jacket ribs + plush golden scarf with hanging tail (Image 4!)
+      const ribMat = makeCharacterMat(bodyColor, { organic: true, roughness: 0.68 });
+      for (const [ry, rad] of [[0.46, 0.194], [0.30, 0.192], [0.14, 0.176]]) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.022, 10, 28), ribMat);
+        rib.rotation.x = Math.PI * 0.5;
+        rib.scale.set(1.0, 0.86, 1.0);
+        rib.position.y = ry;
+        this.bodyPivot.add(rib);
+      }
+      const scarfMat = makeCharacterMat(opts.accentColor ?? 0xfacc15, { organic: true, roughness: 0.72, sheen: 0.65 });
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.044, 12, 26), scarfMat);
+      scarf.rotation.x = Math.PI * 0.5;
+      scarf.position.set(0, 0.655, 0.015);
+      scarf.castShadow = true;
+      const tail = new THREE.Mesh(makeRoundedBoxGeo(0.072, 0.25, 0.032, 0.016, 0.008), scarfMat);
+      tail.position.set(0.065, 0.49, 0.185);
+      tail.rotation.z = 0.06;
+      this.bodyPivot.add(scarf, tail);
+    } else if (this.outfit === "zip_hoodie" || this.outfit === "hoodie_shadow") {
+      // Plush hoodie neck collar + bunched back hood
+      const hoodCollar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.128, 0.042, 12, 24),
+        makeCharacterMat(bodyColor, { organic: isOrganic, roughness: 0.76 })
+      );
+      hoodCollar.rotation.x = Math.PI * 0.5;
+      hoodCollar.position.set(0, 0.655, -0.01);
+      if (useOutline) addSmoothOutline(hoodCollar, 0.008, INK_COLOR);
+      this.bodyPivot.add(hoodCollar);
+
+      // White hoodie drawstrings with metallic aglets
+      const cordMat = makeCharacterMat(0xfff7e8, { organic: isOrganic, roughness: 0.7 });
+      for (const sx of [-0.042, 0.042]) {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.22, 8), cordMat);
+        cord.position.set(sx, 0.51, 0.168);
+        this.bodyPivot.add(cord);
+      }
+
+      if (this.outfit === "zip_hoodie") {
+        // Metallic zipper line + pull tab + brown backpack straps (Image 4 Orange Hoodie!)
+        const zipMat = makeCharacterMat(0x9a3412, { organic: true, roughness: 0.55 });
+        const zipLine = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.56, 0.016), zipMat);
+        zipLine.position.set(0, 0.34, 0.172);
+        const pull = new THREE.Mesh(
+          makeRoundedBoxGeo(0.026, 0.048, 0.018, 0.006, 0.004),
+          makeCharacterMat(0xfbbf24, { organic: true, metalness: 0.8, roughness: 0.25 })
+        );
+        pull.position.set(0, 0.55, 0.184);
+        this.bodyPivot.add(zipLine, pull);
+
+        if (opts.backpackStraps !== false) {
+          const strapMat = makeCharacterMat(0x7c4527, { organic: true, roughness: 0.78 });
+          for (const sx of [-0.115, 0.115]) {
+            const strap = new THREE.Mesh(makeRoundedBoxGeo(0.036, 0.56, 0.024, 0.008, 0.005), strapMat);
+            strap.position.set(sx, 0.34, 0.155);
+            strap.rotation.z = sx < 0 ? 0.06 : -0.06;
+            this.bodyPivot.add(strap);
+          }
+        }
+      }
+    } else if (opts.accentColor) {
+      const scarf = new THREE.Mesh(
+        new THREE.TorusGeometry(0.118, 0.034, 10, 24),
+        makeCharacterMat(opts.accentColor, { organic: isOrganic, roughness: 0.72 })
+      );
+      scarf.rotation.x = Math.PI * 0.5;
+      scarf.position.set(0, 0.665, 0.01);
+      if (useOutline) addSmoothOutline(scarf, 0.008, INK_COLOR);
+      this.bodyPivot.add(scarf);
+    }
+  }
+
+  _buildHeadgear({ headRadius, isOrganic, useOutline, opts }) {
+    if (this.headgear === "fedora") {
+      // Wide-brim Noir Detective Fedora with crimson ribbon band (Image 3!)
+      const hatG = new THREE.Group();
+      hatG.position.set(0, headRadius * 0.74, 0);
+      const hatMat = makeCharacterMat(opts.hatColor ?? 0x262436, { organic: true, roughness: 0.84 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.43, 0.024, 32), hatMat);
+      brim.scale.set(1.0, 1.0, 0.94);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.225, 0.21, 28), hatMat);
+      crown.position.y = 0.11;
+      const ribbon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.224, 0.226, 0.044, 28),
+        makeCharacterMat(opts.ribbonColor ?? 0xa62639, { organic: true, roughness: 0.72 })
+      );
+      ribbon.position.y = 0.034;
+      hatG.add(brim, crown, ribbon);
+      this.headGroup.add(hatG);
+    } else if (this.headgear === "flat_cap") {
+      const capG = new THREE.Group();
+      capG.position.set(0, headRadius * 0.68, 0.01);
+      capG.rotation.x = -0.10;
+      const capMat = makeCharacterMat(opts.hatColor ?? 0x734f36, { organic: isOrganic, roughness: 0.85 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(headRadius * 1.06, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.45), capMat);
+      dome.scale.set(1.05, 0.65, 1.15);
+      const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.022, 22, 1, false, -0.8, 1.6), capMat);
+      visor.position.set(0, 0.02, 0.12);
+      visor.rotation.x = 0.16;
+      if (useOutline) addSmoothOutline(dome, 0.009, INK_COLOR);
+      capG.add(dome, visor);
+      this.headGroup.add(capG);
+    } else if (this.headgear === "hair_bob" || this.headgear === "hair_swept") {
+      const baseHex = opts.hairColor || (this.headgear === "hair_bob" ? "#7e3faf" : "#6b4027");
+      const hiHex = opts.hairHighlight || (this.headgear === "hair_bob" ? "#a855f7" : "#9c623d");
+      const hairTex = makePaintedHairTexture(baseHex, baseHex, hiHex);
+      const hairMat = makeCharacterMat(0xffffff, {
+        map: hairTex,
+        organic: isOrganic,
+        roughness: isOrganic ? 0.44 : 0.84,
+        clearcoat: isOrganic ? 0.22 : 0.0,
+        sheen: isOrganic ? 0.52 : 0.0,
+      });
+      // Main silky skull-hugging hair dome (tilted slightly back so forehead & eyes stay 100% clear!)
+      const capGeo = new THREE.SphereGeometry(headRadius + 0.017, 34, 24, 0, Math.PI * 2, 0, Math.PI * 0.48);
+      capGeo.scale(1.02, 1.06, 0.98);
+      const cap = new THREE.Mesh(capGeo, hairMat);
+      cap.rotation.x = -0.26;
+      cap.position.y = 0.022;
+      cap.castShadow = true;
+      if (useOutline) addSmoothOutline(cap, 0.009, INK_COLOR);
+      this.headGroup.add(cap);
+
+      // Soft front bangs perched cleanly above eyebrows
+      const bangGeo = new THREE.SphereGeometry(0.112, 22, 16);
+      bangGeo.scale(1.45, 0.42, 0.82);
+      const bL = new THREE.Mesh(bangGeo, hairMat);
+      bL.position.set(-0.072, 0.190, 0.118);
+      bL.rotation.set(0.28, 0.22, 0.22);
+      const bR = new THREE.Mesh(bangGeo, hairMat);
+      bR.scale.set(0.84, 0.84, 0.84);
+      bR.position.set(0.088, 0.192, 0.104);
+      bR.rotation.set(0.24, -0.26, -0.26);
+      this.headGroup.add(bL, bR);
+
+      if (this.headgear === "hair_bob") {
+        // Chin-length soft sculpted side locks + back bob (exact Image 4 purple hair!)
+        for (const sx of [-1, 1]) {
+          const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.20, 8, 14), hairMat);
+          lock.position.set(sx * 0.215, -0.02, -0.02);
+          lock.rotation.z = sx * -0.08;
+          lock.castShadow = true;
+          this.headGroup.add(lock);
+        }
+        const backBob = new THREE.Mesh(new THREE.SphereGeometry(headRadius + 0.014, 24, 18), hairMat);
+        backBob.scale.set(0.98, 0.88, 0.65);
+        backBob.position.set(0, -0.05, -0.10);
+        this.headGroup.add(backBob);
+      }
+    }
   }
 
   attachProp(handSide, mesh, offset = [0, 0, 0], rot = [0, 0, 0]) {
@@ -427,12 +693,10 @@ export class GrabityCharacter {
     else this.heldPropRight = mesh;
   }
 
-  // Physical Consistency Gate 1: Body facing ALWAYS matches velocity vector (zero moonwalking)
   faceDirection(dx, dz) {
     if (dx * dx + dz * dz > 1e-6) this.root.rotation.y = Math.atan2(dx, dz);
   }
 
-  // Physical Consistency Gate 2: Clamped natural head yaw (zero 180-deg owl-neck twists)
   lookHeadAtWorldTarget(target, maxYaw = 0.65) {
     const dx = target.x - this.root.position.x;
     const dz = target.z - this.root.position.z;
@@ -443,7 +707,6 @@ export class GrabityCharacter {
     this.headGroup.rotation.y = Math.max(-maxYaw, Math.min(maxYaw, relYaw));
   }
 
-  // Physical Consistency Gate 3: True 3D world-space prop aiming
   aimPropAtWorldTarget(handSide, worldTarget) {
     const prop = handSide === "left" ? this.heldPropLeft : this.heldPropRight;
     if (!prop) return;
@@ -454,14 +717,16 @@ export class GrabityCharacter {
   updateFace(opts = {}) {
     const lx = (opts.lookX || 0).toFixed(2);
     const ly = (opts.lookY || 0).toFixed(2);
-    const key = `${opts.expr || "neutral"}|${opts.viseme || "X"}|${opts.blink > 0.45 ? 1 : 0}|${lx}|${ly}|${!!opts.sweat}|${!!opts.blush}`;
+    const key = `${opts.expr || "neutral"}|${opts.viseme || "X"}|${opts.blink > 0.45 ? 1 : 0}|${lx}|${ly}|${!!opts.sweat}|${!!opts.blush}|${this.eyeStyle}`;
     if (key === this._lastFaceKey) return;
     this._lastFaceKey = key;
     drawCartoonFace(this.faceCtx, 512, 512, {
       ...opts,
+      eyeStyle: this.eyeStyle,
       faceTheme: this.faceTheme,
       eyeColor: this.eyeColor,
       inkColor: this.inkColor,
+      filmEyes: this.filmEyes,
       silhouettePupils: this.silhouettePupils,
     });
     this.faceTex.needsUpdate = true;
@@ -480,18 +745,19 @@ export class GrabityCharacter {
     this.rightLeg.setPoints(p.rl0, p.rlC, p.rl2, p.rlRot);
   }
 
-  poseIdle(t, sway = 1.0) {
+  poseIdle(t, sway = 1.0, holdingPropRight = false) {
     const bob = Math.sin(t * 2.8) * 0.012 * sway;
     this.bodyPivot.position.set(0, 0.78 + bob, 0);
     this.bodyPivot.rotation.set(0, 0, 0);
     this.headGroup.rotation.set(Math.sin(t * 2.1) * 0.025 * sway, 0, Math.sin(t * 1.4) * 0.02 * sway);
+    const ra = holdingPropRight
+      ? { ra0: new THREE.Vector3(0.16, 0.58, 0), raC: new THREE.Vector3(0.28, 0.38, 0.14), ra2: new THREE.Vector3(0.24, 0.44, 0.30) }
+      : { ra0: new THREE.Vector3(0.16, 0.58, 0), raC: new THREE.Vector3(0.25, 0.31, -0.04), ra2: new THREE.Vector3(0.22, 0.06, 0.05) };
     this.setLimbs({
-      la0: new THREE.Vector3(-0.155, 0.59, 0),
-      laC: new THREE.Vector3(-0.245, 0.31, -0.04),
+      la0: new THREE.Vector3(-0.16, 0.58, 0),
+      laC: new THREE.Vector3(-0.25, 0.31, -0.04),
       la2: new THREE.Vector3(-0.22, 0.06, 0.05),
-      ra0: new THREE.Vector3(0.155, 0.59, 0),
-      raC: new THREE.Vector3(0.245, 0.31, -0.04),
-      ra2: new THREE.Vector3(0.22, 0.06, 0.05),
+      ...ra,
       ll0: new THREE.Vector3(-0.082, 0, 0),
       llC: new THREE.Vector3(-0.095, -0.38, 0.03),
       ll2: new THREE.Vector3(-0.092, -0.762 - bob, 0),
@@ -518,20 +784,11 @@ export class GrabityCharacter {
     const lKneeZ = s * strideZ * 0.58 + Math.max(0, c) * 0.16 + 0.04;
     const rKneeZ = -s * strideZ * 0.58 + Math.max(0, -c) * 0.16 + 0.04;
     const ra = holdingPropRight
-      ? {
-          ra0: new THREE.Vector3(0.155, 0.59, 0),
-          raC: new THREE.Vector3(0.25, 0.37, 0.14),
-          ra2: new THREE.Vector3(0.20, 0.44, 0.34),
-          raRot: [0.04, 0, 0],
-        }
-      : {
-          ra0: new THREE.Vector3(0.155, 0.59, 0),
-          raC: new THREE.Vector3(0.24, 0.32, s * 0.10 - 0.04),
-          ra2: new THREE.Vector3(0.22, 0.09 + Math.max(0, s) * 0.06, s * 0.22),
-        };
+      ? { ra0: new THREE.Vector3(0.16, 0.58, 0), raC: new THREE.Vector3(0.26, 0.37, 0.14), ra2: new THREE.Vector3(0.22, 0.44, 0.34), raRot: [0.04, 0, 0] }
+      : { ra0: new THREE.Vector3(0.16, 0.58, 0), raC: new THREE.Vector3(0.24, 0.32, s * 0.10 - 0.04), ra2: new THREE.Vector3(0.22, 0.09 + Math.max(0, s) * 0.06, s * 0.22) };
 
     this.setLimbs({
-      la0: new THREE.Vector3(-0.155, 0.59, 0),
+      la0: new THREE.Vector3(-0.16, 0.58, 0),
       laC: new THREE.Vector3(-0.24, 0.32, -s * 0.10 - 0.04),
       la2: new THREE.Vector3(-0.22, 0.09 + Math.max(0, -s) * 0.06, -s * 0.22),
       ...ra,
@@ -546,10 +803,6 @@ export class GrabityCharacter {
     });
   }
 
-  /**
-   * Physical Consistency Gate 4: Mandatory Sleeping / Resting Pose Continuity.
-   * NEVER leaves sleeping characters standing upright with eyes open!
-   */
   poseSleep(t, style = "lying") {
     const breath = Math.sin(t * 1.6) * 0.018;
     this.updateFace({ expr: "neutral", viseme: "X", blink: 1.0 });
@@ -558,37 +811,20 @@ export class GrabityCharacter {
       this.bodyPivot.rotation.set(-Math.PI * 0.48, 0, 0);
       this.headGroup.rotation.set(0.14, 0.12, 0.08);
       this.setLimbs({
-        la0: new THREE.Vector3(-0.155, 0.59, 0),
-        laC: new THREE.Vector3(-0.24, 0.34, 0.04),
-        la2: new THREE.Vector3(-0.18, 0.12, 0.10),
-        ra0: new THREE.Vector3(0.155, 0.59, 0),
-        raC: new THREE.Vector3(0.26, 0.42, 0.05),
-        ra2: new THREE.Vector3(0.16, 0.20, 0.12),
-        ll0: new THREE.Vector3(-0.082, 0, 0),
-        llC: new THREE.Vector3(-0.10, -0.36, 0.06),
-        ll2: new THREE.Vector3(-0.10, -0.74, 0.02),
-        rl0: new THREE.Vector3(0.082, 0, 0),
-        rlC: new THREE.Vector3(0.11, -0.34, 0.12),
-        rl2: new THREE.Vector3(0.10, -0.72, 0.04),
+        la0: new THREE.Vector3(-0.16, 0.58, 0), laC: new THREE.Vector3(-0.24, 0.34, 0.04), la2: new THREE.Vector3(-0.18, 0.12, 0.10),
+        ra0: new THREE.Vector3(0.16, 0.58, 0), raC: new THREE.Vector3(0.26, 0.42, 0.05), ra2: new THREE.Vector3(0.16, 0.20, 0.12),
+        ll0: new THREE.Vector3(-0.082, 0, 0), llC: new THREE.Vector3(-0.10, -0.36, 0.06), ll2: new THREE.Vector3(-0.10, -0.74, 0.02),
+        rl0: new THREE.Vector3(0.082, 0, 0), rlC: new THREE.Vector3(0.11, -0.34, 0.12), rl2: new THREE.Vector3(0.10, -0.72, 0.04),
       });
     } else {
-      // Slumped / hunched sitting doze-off
       this.bodyPivot.position.set(0, 0.54 + breath, 0);
       this.bodyPivot.rotation.set(0.28, 0, 0.06);
       this.headGroup.rotation.set(0.52 + breath * 1.4, 0, 0.10);
       this.setLimbs({
-        la0: new THREE.Vector3(-0.155, 0.59, 0),
-        laC: new THREE.Vector3(-0.24, 0.26, 0.12),
-        la2: new THREE.Vector3(-0.18, -0.02, 0.18),
-        ra0: new THREE.Vector3(0.155, 0.59, 0),
-        raC: new THREE.Vector3(0.24, 0.26, 0.12),
-        ra2: new THREE.Vector3(0.18, -0.02, 0.18),
-        ll0: new THREE.Vector3(-0.082, 0, 0),
-        llC: new THREE.Vector3(-0.11, -0.06, 0.34),
-        ll2: new THREE.Vector3(-0.11, -0.52, 0.38),
-        rl0: new THREE.Vector3(0.082, 0, 0),
-        rlC: new THREE.Vector3(0.11, -0.06, 0.34),
-        rl2: new THREE.Vector3(0.11, -0.52, 0.38),
+        la0: new THREE.Vector3(-0.16, 0.58, 0), laC: new THREE.Vector3(-0.24, 0.26, 0.12), la2: new THREE.Vector3(-0.18, -0.02, 0.18),
+        ra0: new THREE.Vector3(0.16, 0.58, 0), raC: new THREE.Vector3(0.24, 0.26, 0.12), ra2: new THREE.Vector3(0.18, -0.02, 0.18),
+        ll0: new THREE.Vector3(-0.082, 0, 0), llC: new THREE.Vector3(-0.11, -0.06, 0.34), ll2: new THREE.Vector3(-0.11, -0.52, 0.38),
+        rl0: new THREE.Vector3(0.082, 0, 0), rlC: new THREE.Vector3(0.11, -0.06, 0.34), rl2: new THREE.Vector3(0.11, -0.52, 0.38),
       });
     }
   }
