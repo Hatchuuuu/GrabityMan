@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GrabityMan Short-Form Starter (9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #0d1326;
+      color: #ffffff;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="grabityman-short-9x16" data-start="0" data-duration="12" data-width="1080" data-height="1920" data-fps="30">
+    <div id="stage" data-layout-allow-overflow style="position:absolute;inset:0;width:1080px;height:1920px;"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./lib/three.module.js";
+    import { createStage, addFilmLights, addInkEdges, buildSkyDome, camDroneSweep, camCrashZoom, camDynamicOrbit, registerScene, sampleBlink } from "./lib/stage_core.js";
+    import { GrabityCharacter } from "./lib/character_kit.js";
+    import { makeIllustratedWallTexture, makeTileFloorTexture } from "./lib/face_and_textures.js";
+    import { createOverlayUI } from "./lib/captions_hud.js";
+
+    const stageEl = document.getElementById("stage");
+    const { scene, camera, renderer } = createStage(stageEl, {
+      format: "9:16",
+      renderStyle: "illustrated",
+      dofEnabled: false,
+      bloomStrength: 0.72,
+      bgColor: 0x101830,
+    });
+
+    addFilmLights(scene);
+    scene.add(buildSkyDome(0x0b122b, 0x1e2c5c, 0x3b3564));
+
+    // Rich illustrated surroundings (never plain bare floors!)
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 0.2, 16),
+      new THREE.MeshStandardMaterial({ map: makeTileFloorTexture("#394b61", "#e6dfd0", 8), roughness: 0.84 })
+    );
+    floor.position.y = -0.1;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 7, 0.3),
+      new THREE.MeshStandardMaterial({ map: makeIllustratedWallTexture(), roughness: 0.92 })
+    );
+    backWall.position.set(0, 3.5, -3.5);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+    addInkEdges(backWall);
+
+    // Swap archetype to "stickman" | "silhouette" | "noodle_3d" | "organic_3d" to match user preference!
+    const hero = new GrabityCharacter({
+      archetype: "silhouette",
+      accentColor: 0xfbbf24,
+      eyeColor: "#ffffff",
+    });
+    scene.add(hero.root);
+
+    const ui = createOverlayUI(stageEl, { format: "9:16" });
+
+    function renderAtTime(t) {
+      const walkEnd = 4.0;
+      if (t < walkEnd) {
+        const px = -2.0 + (t / walkEnd) * 2.0;
+        hero.root.position.set(px, 0, 0);
+        hero.faceDirection(1, 0);
+        hero.poseWalk(t, 6.4);
+        hero.updateFace({ expr: "smug", viseme: "X", blink: sampleBlink(t) });
+        camDroneSweep(camera, [[-3.5, 3.8, 6.8], [0.4, 1.9, 4.6]], [[px, 1.1, 0], [0, 1.2, 0]], t / walkEnd, 52, 40);
+      } else if (t < 8.0) {
+        hero.root.position.set(0, 0, 0);
+        hero.faceDirection(0, 1);
+        hero.poseIdle(t);
+        hero.updateFace({ expr: "shocked", viseme: "D", blink: 0, sweat: true });
+        camCrashZoom(camera, [0.4, 1.9, 4.6], [0.0, 1.6, 2.7], [0, 1.45, 0], (t - 4.0) / 4.0, 44, 28);
+      } else {
+        hero.root.position.set(0, 0, 0);
+        hero.faceDirection(0, 1);
+        hero.poseIdle(t);
+        hero.updateFace({ expr: "happy", viseme: "X", blink: sampleBlink(t) });
+        camDynamicOrbit(camera, [0, 1.2, 0], 3.4, 4.2, -0.4, 0.5, 1.6, 2.2, (t - 8.0) / 4.0, 36, 42);
+      }
+      ui.setSubtitle({ speaker: "hero", text: "Wait until you see what happens next!", start: 0, end: 12 }, t);
+      renderer.render(scene, camera);
+    }
+
+    registerScene(renderAtTime, renderer, scene, camera);
+  </script>
+</body>
+</html>

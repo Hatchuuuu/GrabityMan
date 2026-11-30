@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GrabityMan Long-Form Starter (16:9)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0d1326;
+      color: #ffffff;
+    }
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="grabityman-long-16x9" data-start="0" data-duration="15" data-width="1920" data-height="1080" data-fps="30">
+    <div id="stage" data-layout-allow-overflow style="position:absolute;inset:0;width:1920px;height:1080px;"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./lib/three.module.js";
+    import { createStage, addFilmLights, buildSkyDome, camDroneSweep, camDollyZoom, camDynamicOrbit, registerScene, sampleBlink } from "./lib/stage_core.js";
+    import { GrabityCharacter } from "./lib/character_kit.js";
+    import { makeIllustratedWallTexture, makeTileFloorTexture } from "./lib/face_and_textures.js";
+    import { createOverlayUI } from "./lib/captions_hud.js";
+
+    const stageEl = document.getElementById("stage");
+    const { scene, camera, renderer } = createStage(stageEl, {
+      format: "16:9",
+      renderStyle: "film",
+      dofEnabled: true,
+      bloomStrength: 0.80,
+      envPreset: "studio_warm",
+      bgColor: 0x10172b,
+    });
+
+    addFilmLights(scene);
+    scene.add(buildSkyDome(0x0b122b, 0x1a2854, 0x33305e));
+
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(24, 0.2, 24),
+      new THREE.MeshStandardMaterial({ map: makeTileFloorTexture("#3c5064", "#e5dfd0", 10), roughness: 0.72 })
+    );
+    floor.position.y = -0.1;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(24, 8, 0.3),
+      new THREE.MeshStandardMaterial({ map: makeIllustratedWallTexture(), roughness: 0.90 })
+    );
+    wall.position.set(0, 4, -5);
+    wall.receiveShadow = true;
+    scene.add(wall);
+
+    // Swap archetype to "stickman" | "silhouette" | "noodle_3d" | "organic_3d" to match user preference!
+    const protagonist = new GrabityCharacter({
+      archetype: "organic_3d",
+      headColor: 0xdca57c,
+      bodyColor: 0x2a4f8f,
+      accentColor: 0xf59e0b,
+      hairStyle: "swept",
+      hairColor: "#241914",
+    });
+    scene.add(protagonist.root);
+
+    const ui = createOverlayUI(stageEl, { format: "16:9" });
+
+    function renderAtTime(t) {
+      if (t < 5.0) {
+        protagonist.root.position.set(0, 0, 0);
+        protagonist.poseIdle(t);
+        protagonist.updateFace({ expr: "suspicious", viseme: "X", blink: sampleBlink(t) });
+        camDroneSweep(camera, [[-5.5, 4.6, 8.2], [-1.2, 2.2, 5.2], [0.4, 1.65, 3.8]], [[0, 1.2, 0], [0, 1.35, 0]], t / 5.0, 54, 38);
+        ui.setChapter("ACT I", "THE COLD OPEN", Math.min(1, t / 0.8) * Math.min(1, (5.0 - t) / 0.8));
+      } else if (t < 10.0) {
+        protagonist.poseIdle(t);
+        protagonist.updateFace({ expr: "shocked", viseme: "D", blink: 0, sweat: true });
+        camDollyZoom(camera, [0.4, 1.65, 3.8], [0.0, 1.6, 5.6], [0, 1.45, 0], (t - 5.0) / 5.0, 32, 52);
+        ui.setChapter("", "", 0);
+      } else {
+        protagonist.poseIdle(t);
+        protagonist.updateFace({ expr: "smug", viseme: "X", blink: sampleBlink(t) });
+        camDynamicOrbit(camera, [0, 1.25, 0], 4.2, 3.4, -0.5, 0.6, 1.8, 1.5, (t - 10.0) / 5.0, 40, 34);
+      }
+      ui.setSubtitle({ speaker: "narrator", text: "Every detail in this room was hiding one impossible clue.", start: 0, end: 15 }, t);
+      renderer.render(scene, camera);
+    }
+
+    registerScene(renderAtTime, renderer, scene, camera);
+  </script>
+</body>
+</html>

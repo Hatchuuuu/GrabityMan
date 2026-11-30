@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GrabityMan 2D / 2.5D Stickman Starter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #0d1326;
+      color: #ffffff;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="grabityman-2d-25d" data-start="0" data-duration="10" data-width="1080" data-height="1920" data-fps="30">
+    <div id="stage" data-layout-allow-overflow style="position:absolute;inset:0;width:1080px;height:1920px;"></div>
+  </div>
+
+  <script type="module">
+    import { Stage2D } from "./lib/stage_2d_25d.js";
+    import { createOverlayUI } from "./lib/captions_hud.js";
+    import { registerScene, sampleBlink, lerp, easeOutExpo } from "./lib/stage_core.js";
+
+    const stageEl = document.getElementById("stage");
+    const stage = new Stage2D(stageEl, { format: "9:16" });
+    const ui = createOverlayUI(stageEl, { format: "9:16" });
+
+    function renderAtTime(t) {
+      // Dynamic 2.5D parallax camera move: establishing pan -> rapid crash zoom!
+      if (t < 4.5) {
+        const k = t / 4.5;
+        stage.setCamera(lerp(-180, 0, k), lerp(-40, 20, k), lerp(0.95, 1.12, k), 0);
+      } else {
+        const k = easeOutExpo(Math.min(1, (t - 4.5) / 1.2));
+        stage.setCamera(0, lerp(20, -40, k), lerp(1.12, 1.55, k), 0);
+      }
+
+      // Layer 0: Rich twilight sky + animated drifting clouds
+      stage.drawSkyBackdrop(t, { top: "#0b1124", mid: "#1c2a52", bot: "#353c6b", moon: "#fef08a" });
+
+      // Layer 0.35: Distant mountain/city parallax ridge
+      stage.drawLayer(0.35, (ctx) => {
+        ctx.fillStyle = "#18223d";
+        ctx.beginPath();
+        ctx.moveTo(-900, 420);
+        ctx.lineTo(-420, -40);
+        ctx.lineTo(-40, 180);
+        ctx.lineTo(360, -90);
+        ctx.lineTo(900, 420);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Layer 0.72: Midground cityscape & warm lit windows
+      stage.drawLayer(0.72, (ctx) => {
+        const buildings = [
+          { x: -460, w: 180, h: 420 },
+          { x: -240, w: 200, h: 520 },
+          { x: 120, w: 190, h: 460 },
+          { x: 340, w: 170, h: 380 },
+        ];
+        for (const b of buildings) {
+          ctx.fillStyle = "#222e4f";
+          ctx.fillRect(b.x, 340 - b.h, b.w, b.h);
+          ctx.strokeStyle = "#0e1426";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(b.x, 340 - b.h, b.w, b.h);
+          ctx.fillStyle = "#fcd34d";
+          for (let wy = 340 - b.h + 36; wy < 280; wy += 56) {
+            for (let wx = b.x + 26; wx < b.x + b.w - 32; wx += 48) {
+              ctx.fillRect(wx, wy, 22, 30);
+            }
+          }
+        }
+      });
+
+      // Layer 1.0: Ground plane + Character Action
+      stage.drawLayer(1.0, (ctx) => {
+        ctx.fillStyle = "#29354f";
+        ctx.fillRect(-1000, 310, 2000, 900);
+        ctx.strokeStyle = "#0b0f1c";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(-1000, 310);
+        ctx.lineTo(1000, 310);
+        ctx.stroke();
+
+        // Swap archetype freely: "stickman" | "silhouette" | "vector_2d"
+        const walking = t < 4.5;
+        const charX = walking ? lerp(-280, 0, t / 4.5) : 0;
+        stage.drawCharacter2D({
+          x: charX,
+          y: 350,
+          scale: 1.55,
+          facing: 1,
+          archetype: "stickman",
+          accentColor: "#f59e0b",
+          pose: walking ? "walk" : "wave",
+          expr: walking ? "smug" : "shocked",
+          viseme: walking ? "X" : "D",
+          blink: walking ? sampleBlink(t) : 0,
+          sweat: !walking,
+          t,
+        });
+      });
+
+      // Secondary world motion + outer-border speedlines (never crossing faces!)
+      stage.drawDustMotes(t, 24);
+      if (t >= 4.5 && t < 6.0) {
+        stage.drawOuterSpeedlines(t, 0.72);
+      }
+
+      ui.setSubtitle({ speaker: "hero", text: "2D and 2.5D stickman animation made cinematic!", start: 0, end: 10 }, t);
+    }
+
+    registerScene(renderAtTime);
+  </script>
+</body>
+</html>

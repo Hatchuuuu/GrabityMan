@@ -1,0 +1,11 @@
+{
+  "name": "grabityman-video-project",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "gsap": "^3.12.5",
+    "hyperframes": "^0.9.104",
+    "three": "^0.187.0"
+  }
+}
