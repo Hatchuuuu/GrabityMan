@@ -10,7 +10,7 @@ description: >-
 # GrabityMan — 5-Mode Turbo Animation Studio (`9:16` & `16:9`)
 
 ## Ultra-Lean Token & Turbo Speed Rules (ZERO Quality Loss!)
-1. **Read ONLY 2 docs per video:** Load `modes/<active>.md` (~400 tok) + [references/engine-api.md](references/engine-api.md) (~900 tok; skip `engine-api.md` in `V5 rickstyle`, which uses `modes/v5-rickstyle.md` + `rickstyle_kit.py`!). **NEVER read full `templates/engine/*.js` files** just to check parameters!
+1. **Read ONLY 2 docs per video:** Load `modes/<active>.md` (~400 tok) + [references/engine-api.md](references/engine-api.md) (~900 tok; in `V5 rickstyle`, load `modes/v5-rickstyle.md` + [references/rickstyle-cinematography.md](references/rickstyle-cinematography.md) instead!). **NEVER read full `templates/engine/*.js` files** just to check parameters!
 2. **Import Timelines — Never Paste JSON:** `audio_pipeline.py` auto-generates `audio/timeline_data.js` (`export const TIMELINE, sampleTimeline`). Import it in 1 line in `index.html` (saves 3k–24k tokens on visemes/word timings).
 3. **Quiet Studio Runner (`scripts/render_video.py` / `scripts/render_rickstyle.py`):** ALWAYS run `check`/`lookdev`, `snapshot`, and `render` via `scripts/render_video.py` (V1–V4) or `scripts/render_rickstyle.py` (V5 `rickstyle`) so logs stay compact.
 4. **0.4s Scaffold & Parallel Audio Cache:** Always use `scaffold_project.py` + cached multi-core `audio_pipeline.py`. Keep `dofEnabled: false` unless a hero close-up needs DOF.

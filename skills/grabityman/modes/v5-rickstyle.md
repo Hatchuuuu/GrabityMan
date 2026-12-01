@@ -104,3 +104,16 @@ V5 Rickstyle Pro fuses **tactile realistic PBR architectural materials** with **
    - **Practical Glowing Accents (Include 2–4 Per Set!):**
      - Glowing LED ceiling panels (`emit=3.4`), warm banker/desk lamps (`emit=3.6` + local warm `POINT` light), glowing computer monitors (`emit=1.55`), glowing crimson warning beacons (`emit=3.6` + local red `POINT` light), glowing frosted windows (`emit=3.6`) + balanced translucent golden sunbeams (`emit=1.16`, placed BEHIND characters so silhouettes pop!), and glowing handheld screens (`emit=1.85` + tiny attached cyan `POINT` light!).
    - **Delicate Bokeh Sparkles (`add_glow_motes`):** Keep radius tiny (`r_min=0.004, r_max=0.009`), translucent (`alpha=0.45–0.52`, `emit=2.5–2.6`), and spawned **strictly around sunbeams, ceiling lights, or room corners — NEVER as big opaque polka dots in front of faces or close-up dials!**
+
+---
+
+## 5. Mandatory Viral Cinematography, Whip Pans, DOF Blur, Drone Sweeps & Filters
+Read **[references/rickstyle-cinematography.md](../references/rickstyle-cinematography.md)** before directing ANY V5 scene! Non-negotiable retention rules built directly into `rickstyle_kit.py`:
+1. **Cut Rhythm & Zero Static Frames:** Target **`26–30` visual beats/min** on `9:16` Shorts (`1.1s–1.5s` median hold; `3–4` rapid micro-beats in the first `3.5s` hook!) and **`16–22` beats/min** on `16:9` Long-Form. NEVER hold a dead-static tripod shot — always move (`add_drone_sweep`, `add_handheld_drift`, slow push-in/pull-out, or `add_rack_focus`).
+2. **Never Repeat Two Same Angles Back-to-Back:** Alternate across the **7-Angle Shot Ladder**: ECU Prop Insert (`0.8–1.5s`) ↔ Top-Down God's-Eye (`8°–14°` Dutch roll) ↔ OTS / Doorway Peek ↔ Low-Angle Villain/Hero ↔ Micro-FPV Action Chase ↔ Sweeping Window/Skyscraper Drone Pull-Back (`add_drone_sweep`) ↔ POV / Screen-Hold.
+3. **Reference-Matched Transitions (`rickstyle_kit.py`):**
+   - **5–7f Motion-Blurred Whip Pan / Tilt:** `add_whip_pan(scene, cam, tgt, ...)` (spikes `motion_blur_shutter=0.72` ONLY during the whip, `11%` overshoot + 3f settle, resets shutter to `0.0` so dialogue ink stays crisp!).
+   - **3D Window & Screen-Inside-Screen Portal Pull-Outs:** Start zoomed 100% edge-to-edge on a monitor/window and pull back via `add_drone_sweep` / `add_crash_zoom`!
+   - **Continuous 3D Doorway Push-Through** between connected rooms + **1-Frame Lighting Mood Flip** (`kf_lighting_mood_flip`) on the big plot twist!
+4. **Shallow DOF Rack Focus, Impact Shake & Comic FX:** Use `add_rack_focus(cam, f0, f1, pt_a, pt_b, fstop=1.6)` on foreground-prop-vs-character hooks (disable DOF cleanly on wide cuts!), `add_camera_shake(tgt, f_hit)` + `spawn_comic_impact_burst` + `spawn_dust_puff` on slams/impacts, and `kf_camera_roll` for Dutch angles (`±6°–14°`)!
+5. **Compositor Filters & 4 Lighting Moods (`setup_rickstyle_compositor` + `kf_filter_mood`):** Keyframe `vignette` (`0.08` bright office → `0.14` sunbeam → `0.26` thriller twist), `glow_strength` (`0.60–0.74`), and `dispersion` (`0.002` normal, `0.015` 4-frame impact pop). Always run `polish_organic_fcurves` BEFORE `snap_camera_cuts` LAST so cuts never bleed roll, lens, or DOF!

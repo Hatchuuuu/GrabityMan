@@ -1148,8 +1148,12 @@ class RickstyleCharacter:
         polish_organic_fcurves(objs)
 
 
-def enable_eevee_cinema(scene, samples=28):
-    """Enables Blender 4.5 EEVEE Next raytraced reflections, GTAO contact shadows & soft cinema lighting!"""
+def enable_eevee_cinema(scene, samples=28, motion_blur=True, shutter=0.0):
+    """
+    Enables Blender 4.5 EEVEE Next raytraced reflections, GTAO contact shadows, jittered DOF bokeh,
+    and on-demand camera/object motion blur (default shutter=0.0 on clean dialogue; spike to 0.65-0.85 via
+    `add_whip_pan` / `kf_motion_blur` strictly during fast whip pans & crash zooms!).
+    """
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.eevee.taa_render_samples = samples
     if hasattr(scene.eevee, "use_raytracing"):
@@ -1158,22 +1162,53 @@ def enable_eevee_cinema(scene, samples=28):
         scene.eevee.use_gtao = True
     if hasattr(scene.eevee, "gtao_distance"):
         scene.eevee.gtao_distance = 0.55
+    if hasattr(scene.eevee, "use_bokeh_jittered"):
+        scene.eevee.use_bokeh_jittered = True
+    if hasattr(scene.render, "use_motion_blur"):
+        scene.render.use_motion_blur = bool(motion_blur)
+        scene.render.motion_blur_shutter = float(shutter)
+    if hasattr(scene.eevee, "motion_blur_steps"):
+        scene.eevee.motion_blur_steps = 4
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.exposure = -0.06
 
 
-def setup_rickstyle_compositor(scene, glow_threshold=1.18, glow_strength=0.65, glow_size=0.82):
+def kf_motion_blur(scene, frame, shutter=0.0, constant=True):
+    """Keyframes EEVEE Next motion blur shutter (0.0 for crisp ink dialogue, 0.65-0.85 for whip pans!)."""
+    scene.render.motion_blur_shutter = float(shutter)
+    scene.render.keyframe_insert("motion_blur_shutter", frame=int(frame))
+    if constant and scene.animation_data and scene.animation_data.action:
+        for fc in scene.animation_data.action.fcurves:
+            if "motion_blur_shutter" in fc.data_path:
+                for kp in fc.keyframe_points:
+                    if int(round(kp.co.x)) == int(frame):
+                        kp.interpolation = "CONSTANT"
+
+
+def _set_vec_input(sock, vals):
+    """Sets 2D or 3D Blender vector socket safely regardless of socket length."""
+    n = len(sock.default_value)
+    sock.default_value = tuple(float(vals[i]) if i < len(vals) else 0.0 for i in range(n))
+
+
+def setup_rickstyle_compositor(
+    scene, glow_threshold=1.18, glow_strength=0.65, glow_size=0.82,
+    vignette=0.14, dispersion=0.002,
+):
     """
-    Chibi V2 Surrounding Glowing Effect + Cinema Color Grade (Blender 4.5 Compositor):
-    - Lush Fog Glow halo around ceiling panels, sunbeams, glowing screens, lamps, and floating dust motes!
-    - Warm cinematic highlight bloom + crisp deep comic shadows!
+    Chibi V2 Surrounding Glowing Effect + Cinema Color Grade + Soft Vignette + Subtle Lens Dispersion (Blender 4.5):
+    - `glow_threshold=1.18` keeps snow-white character faces razor-sharp while practical lights/beacons/screens bloom!
+    - `vignette` (default 0.14): soft cinematic corner pull-in (keyframe `nodes['vignette_mix'].inputs['Fac']`
+      to 0.08 in bright offices or 0.28 in dark thriller/mood-flip cuts!).
+    - `dispersion` (default 0.002): subtle chromatic aberration edge pop (spike to 0.015 on impacts/sci-fi shocks!).
+    Returns dict of compositor nodes for live per-cut keyframing.
     """
     scene.use_nodes = True
     nt = scene.node_tree
     nt.nodes.clear()
     rl = nt.nodes.new("CompositorNodeRLayers")
 
-    # Primary soft V2 cinema halo bloom
+    # 1. Selective Chibi V2 Fog Glow Bloom
     glare = nt.nodes.new("CompositorNodeGlare")
     glare.glare_type = "FOG_GLOW"
     glare.quality = "HIGH"
@@ -1181,16 +1216,67 @@ def setup_rickstyle_compositor(scene, glow_threshold=1.18, glow_strength=0.65, g
     glare.inputs["Strength"].default_value = glow_strength
     glare.inputs["Size"].default_value = glow_size
 
+    # 2. Lift/Gamma/Gain Cinema Color Grade
     cb = nt.nodes.new("CompositorNodeColorBalance")
     cb.correction_method = "LIFT_GAMMA_GAIN"
     cb.lift = (0.985, 0.992, 1.018)   # Cool cinema shadow depth
     cb.gamma = (1.012, 1.006, 0.998)  # Rich warm midtone glow
     cb.gain = (1.035, 1.022, 1.000)   # Golden-hour highlight pop!
 
+    # 3. Soft Cinematic Edge Vignette (EllipseMask -> Gaussian Blur -> Multiply MixRGB)
+    em = nt.nodes.new("CompositorNodeEllipseMask")
+    em.inputs["Value"].default_value = 1.0
+    _set_vec_input(em.inputs["Position"], (0.5, 0.5, 0.0))
+    _set_vec_input(em.inputs["Size"], (0.90, 0.92, 0.0))
+    bl = nt.nodes.new("CompositorNodeBlur")
+    bl.filter_type = "GAUSS"
+    _set_vec_input(bl.inputs["Size"], (260.0, 260.0, 0.0))
+    mx_vig = nt.nodes.new("CompositorNodeMixRGB")
+    mx_vig.blend_type = "MULTIPLY"
+    mx_vig.inputs["Fac"].default_value = float(vignette)
+
+    # 4. Subtle Chromatic Lens Dispersion (keyframeable for shock/impact/sci-fi pops!)
+    ld = nt.nodes.new("CompositorNodeLensdist")
+    ld.inputs["Distortion"].default_value = 0.0
+    ld.inputs["Dispersion"].default_value = float(dispersion)
+    ld.inputs["Fit"].default_value = True
+
     comp = nt.nodes.new("CompositorNodeComposite")
     nt.links.new(rl.outputs["Image"], glare.inputs["Image"])
     nt.links.new(glare.outputs["Image"], cb.inputs["Image"])
-    nt.links.new(cb.outputs["Image"], comp.inputs["Image"])
+    nt.links.new(em.outputs["Mask"], bl.inputs["Image"])
+    nt.links.new(cb.outputs["Image"], mx_vig.inputs[1])
+    nt.links.new(bl.outputs["Image"], mx_vig.inputs[2])
+    nt.links.new(mx_vig.outputs["Image"], ld.inputs["Image"])
+    nt.links.new(ld.outputs["Image"], comp.inputs["Image"])
+
+    return {"glare": glare, "color_balance": cb, "vignette_mix": mx_vig, "lens_dist": ld}
+
+
+def kf_filter_mood(comp_nodes, frame, vignette=None, glow_strength=None, dispersion=None, constant=True):
+    """Keyframes compositor vignette, bloom strength, or chromatic dispersion per cut or impact beat."""
+    targets = []
+    if vignette is not None and "vignette_mix" in comp_nodes:
+        s = comp_nodes["vignette_mix"].inputs["Fac"]
+        s.default_value = float(vignette)
+        s.keyframe_insert("default_value", frame=int(frame))
+        targets.append(s)
+    if glow_strength is not None and "glare" in comp_nodes:
+        s = comp_nodes["glare"].inputs["Strength"]
+        s.default_value = float(glow_strength)
+        s.keyframe_insert("default_value", frame=int(frame))
+        targets.append(s)
+    if dispersion is not None and "lens_dist" in comp_nodes:
+        s = comp_nodes["lens_dist"].inputs["Dispersion"]
+        s.default_value = float(dispersion)
+        s.keyframe_insert("default_value", frame=int(frame))
+        targets.append(s)
+    nt = bpy.context.scene.node_tree
+    if constant and nt and nt.animation_data and nt.animation_data.action:
+        for fc in nt.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                if int(round(kp.co.x)) == int(frame):
+                    kp.interpolation = "CONSTANT"
 
 
 def setup_rickstyle_lineart(radius=0.0056, boil=True):
@@ -1216,23 +1302,305 @@ def setup_rickstyle_lineart(radius=0.0056, boil=True):
 
 
 def setup_camera_rig(scene, start_pos=(0.6, -2.5, 1.7), start_target=(0.0, 1.2, 1.1), lens=30):
+    """
+    Production Cinema Camera Rig with built-in TRACK_TO target, pure Dutch-Angle Z-Roll (`CamRoll`),
+    and Shallow DOF Rack-Focus empty (`CamFocus`) — 100% backward-compatible `(cam, tgt)` return!
+    """
     bpy.ops.object.camera_add(location=start_pos)
     cam = bpy.context.active_object
+    cam.name = "RickstyleCam"
     scene.camera = cam
     cam.data.lens = lens
+
     tgt = bpy.data.objects.new("CamTarget", None)
     bpy.context.collection.objects.link(tgt)
     tgt.location = start_target
+
     trk = cam.constraints.new("TRACK_TO")
     trk.target = tgt
     trk.track_axis = "TRACK_NEGATIVE_Z"
     trk.up_axis = "UP_Y"
+
+    # Dedicated local-Z Dutch-Angle Roll Empty (applied AFTER TRACK_TO -> zero gimbal fighting!)
+    roll_empty = bpy.data.objects.new("CamRoll", None)
+    bpy.context.collection.objects.link(roll_empty)
+    roll_empty.rotation_euler = (0.0, 0.0, 0.0)
+    c_roll = cam.constraints.new("COPY_ROTATION")
+    c_roll.target = roll_empty
+    c_roll.use_x = False
+    c_roll.use_y = False
+    c_roll.use_z = True
+    c_roll.mix_mode = "AFTER"
+    c_roll.owner_space = "LOCAL"
+    c_roll.target_space = "LOCAL"
+
+    # Dedicated Shallow DOF Focus Empty (off by default; enable per-shot via `set_camera_dof` / `add_rack_focus`)
+    focus_empty = bpy.data.objects.new("CamFocus", None)
+    bpy.context.collection.objects.link(focus_empty)
+    focus_empty.location = start_target
+    cam.data.dof.use_dof = False
+    cam.data.dof.focus_object = focus_empty
+    cam.data.dof.aperture_fstop = 2.2
+    cam.data.dof.aperture_blades = 6
+
     return cam, tgt
 
 
+def kf_camera_roll(cam, frame, roll_deg=0.0):
+    """Sets/keyframes pure Dutch-Angle camera tilt in degrees (±6°..18° for dynamic vertical framing!)."""
+    roll_empty = bpy.data.objects.get("CamRoll")
+    if roll_empty is None:
+        return
+    roll_empty.rotation_euler = (0.0, 0.0, math.radians(float(roll_deg)))
+    roll_empty.keyframe_insert("rotation_euler", frame=int(frame))
+
+
+def set_camera_dof(cam, focus_pt=None, fstop=1.8, enabled=True, frame=None):
+    """Enables/disables real EEVEE Next Shallow Depth-of-Field blur and places/keyframes the focus plane."""
+    focus_empty = bpy.data.objects.get("CamFocus")
+    cam.data.dof.use_dof = bool(enabled)
+    cam.data.dof.aperture_fstop = float(fstop)
+    if focus_empty is not None and focus_pt is not None:
+        focus_empty.location = focus_pt
+    if frame is not None:
+        fr = int(frame)
+        cam.data.dof.keyframe_insert("use_dof", frame=fr)
+        cam.data.dof.keyframe_insert("aperture_fstop", frame=fr)
+        if focus_empty is not None and focus_pt is not None:
+            focus_empty.keyframe_insert("location", frame=fr)
+
+
+def add_rack_focus(cam, f_start, f_end, pt_a, pt_b, fstop=1.6):
+    """
+    Reference-Matched Cinematic Rack Focus (like Foreground Red Button -> Background Character in 5-8 frames!):
+    Smoothly pulls sharp focus from `pt_a` to `pt_b` while melting the opposite plane into creamy bokeh!
+    """
+    set_camera_dof(cam, focus_pt=pt_a, fstop=fstop, enabled=True, frame=f_start)
+    set_camera_dof(cam, focus_pt=pt_b, fstop=fstop, enabled=True, frame=f_end)
+
+
+def add_whip_pan(
+    scene, cam, tgt, f_start, f_end, pos_a, tgt_a, pos_b, tgt_b,
+    lens_a=32, lens_b=32, overshoot=0.11, shutter=0.72, roll_peak_deg=0.0,
+):
+    """
+    Reference-Matched 5-8 Frame Motion-Blurred Whip Pan / Whip Tilt Transition:
+    - Holds clean (`shutter=0.0`) until `f_start`
+    - Spikes real EEVEE Next directional motion blur (`shutter=0.72`) across the fast 5-7f whip
+    - Overshoots target by 11% at `f_end` with optional dynamic roll kick, snaps shutter back to 0.0,
+      and settles smoothly into `(pos_b, tgt_b)` 3 frames later!
+    """
+    f0, f1 = int(f_start), max(int(f_start) + 4, int(f_end))
+    vp_a, vp_b = Vector(pos_a), Vector(pos_b)
+    vt_a, vt_b = Vector(tgt_a), Vector(tgt_b)
+    vp_ov = vp_b + (vp_b - vp_a) * overshoot
+    vt_ov = vt_b + (vt_b - vt_a) * overshoot
+
+    def _kf(fr, p, t, l):
+        cam.location = tuple(p)
+        cam.keyframe_insert("location", frame=fr)
+        tgt.location = tuple(t)
+        tgt.keyframe_insert("location", frame=fr)
+        cam.data.lens = float(l)
+        cam.data.keyframe_insert("lens", frame=fr)
+
+    _kf(f0, vp_a, vt_a, lens_a)
+    _kf(f1, vp_ov, vt_ov, lens_b + (lens_b - lens_a) * overshoot)
+    _kf(f1 + 3, vp_b, vt_b, lens_b)
+
+    if abs(roll_peak_deg) > 0.1:
+        kf_camera_roll(cam, f0, 0.0)
+        kf_camera_roll(cam, (f0 + f1) // 2, roll_peak_deg)
+        kf_camera_roll(cam, f1 + 3, 0.0)
+
+    kf_motion_blur(scene, max(1, f0 - 1), 0.0, constant=True)
+    kf_motion_blur(scene, f0, shutter, constant=True)
+    kf_motion_blur(scene, f1, 0.0, constant=True)
+
+
+def add_crash_zoom(
+    scene, cam, tgt, f_start, f_end, pos_a, tgt_a, pos_b, tgt_b,
+    lens_a=28, lens_b=52, roll_deg=0.0, overshoot=0.08, shutter=0.45,
+):
+    """Punchy 6-10 frame Crash-Zoom In / Portal Pull-Out with subtle lens overshoot, motion blur & optional Dutch roll."""
+    f0, f1 = int(f_start), max(int(f_start) + 5, int(f_end))
+    vp_a, vp_b = Vector(pos_a), Vector(pos_b)
+    vt_a, vt_b = Vector(tgt_a), Vector(tgt_b)
+    vp_ov = vp_b + (vp_b - vp_a) * overshoot
+    l_ov = lens_b + (lens_b - lens_a) * overshoot
+
+    for fr, p, t, l in [(f0, vp_a, vt_a, lens_a), (f1, vp_ov, vt_b, l_ov), (f1 + 3, vp_b, vt_b, lens_b)]:
+        cam.location = tuple(p); cam.keyframe_insert("location", frame=fr)
+        tgt.location = tuple(t); tgt.keyframe_insert("location", frame=fr)
+        cam.data.lens = float(l); cam.data.keyframe_insert("lens", frame=fr)
+
+    if abs(roll_deg) > 0.1:
+        kf_camera_roll(cam, f0, 0.0)
+        kf_camera_roll(cam, f1, roll_deg * 1.12)
+        kf_camera_roll(cam, f1 + 3, roll_deg)
+    if shutter > 0.01:
+        kf_motion_blur(scene, max(1, f0 - 1), 0.0, constant=True)
+        kf_motion_blur(scene, f0, shutter, constant=True)
+        kf_motion_blur(scene, f1, 0.0, constant=True)
+
+
+def add_drone_sweep(
+    cam, tgt, f_start, f_end, p0, p1, p2, tgt_start, tgt_end,
+    lens_start=28, lens_end=24, roll_start=0.0, roll_end=10.0, steps=10,
+):
+    """
+    Reference-Matched Sweeping 3D Drone / Crane Pull-Back or Orbital Reveal
+    (like pulling out of a glowing window up a twilight skyscraper or orbiting a drifting spaceship!):
+    Samples a smooth quadratic Bezier flight path (p0 -> p1 -> p2) with cinematic ease-in/out & progressive Dutch roll!
+    """
+    vp0, vp1, vp2 = Vector(p0), Vector(p1), Vector(p2)
+    vt0, vt1 = Vector(tgt_start), Vector(tgt_end)
+    dur = max(6, int(f_end - f_start))
+    n = max(4, int(steps))
+    for i in range(n + 1):
+        u = i / n
+        # Smoothstep ease-in-out for cinema crane momentum
+        e = u * u * (3.0 - 2.0 * u)
+        fr = int(round(f_start + u * dur))
+        pos = ((1 - e) ** 2) * vp0 + 2 * (1 - e) * e * vp1 + (e ** 2) * vp2
+        t_pos = vt0.lerp(vt1, e)
+        lens = lens_start + (lens_end - lens_start) * e
+        roll = roll_start + (roll_end - roll_start) * e
+        cam.location = tuple(pos); cam.keyframe_insert("location", frame=fr)
+        tgt.location = tuple(t_pos); tgt.keyframe_insert("location", frame=fr)
+        cam.data.lens = float(lens); cam.data.keyframe_insert("lens", frame=fr)
+        kf_camera_roll(cam, fr, roll)
+
+
+def add_camera_shake(tgt, f_impact, duration=8, amp=0.045, seed=7):
+    """
+    Exponentially decaying 3D impact micro-tremor on button slams, door bangs, chair landings, or shocks!
+    Call AFTER keyframing the base camera target moves so it adds pure damped jitter around the target at `f_impact`.
+    """
+    rng = random.Random(seed)
+    scene = bpy.context.scene
+    scene.frame_set(int(f_impact))
+    base = tgt.location.copy()
+    tgt.location = tuple(base)
+    tgt.keyframe_insert("location", frame=max(1, int(f_impact) - 1))
+    for k in range(int(duration)):
+        decay = (1.0 - k / max(1, duration)) ** 1.6
+        ox = rng.uniform(-1.0, 1.0) * amp * decay
+        oy = rng.uniform(-0.5, 0.5) * amp * decay
+        oz = rng.uniform(-1.0, 1.0) * amp * decay
+        tgt.location = (base.x + ox, base.y + oy, base.z + oz)
+        tgt.keyframe_insert("location", frame=int(f_impact) + k)
+    tgt.location = tuple(base)
+    tgt.keyframe_insert("location", frame=int(f_impact) + int(duration))
+
+
+def add_handheld_drift(cam, f_start, f_end, amp=0.014, step=14, seed=3):
+    """Adds subtle continuous organic handheld breathing to prevent dead-static frames on longer holds."""
+    rng = random.Random(seed)
+    scene = bpy.context.scene
+    f = int(f_start) + int(step)
+    while f < int(f_end) - int(step) // 2:
+        scene.frame_set(f)
+        base = cam.location.copy()
+        cam.location = (
+            base.x + rng.uniform(-amp, amp),
+            base.y + rng.uniform(-amp * 0.5, amp * 0.5),
+            base.z + rng.uniform(-amp, amp),
+        )
+        cam.keyframe_insert("location", frame=f)
+        f += int(step)
+
+
+def spawn_comic_impact_burst(name, loc, f_hit, radius=0.22, rays=8, color=(1.0, 0.92, 0.32, 1.0)):
+    """
+    Reference-Matched 3D Comic Impact Starburst / Action Lines (4-frame pop on button slams / punches / shocks!):
+    Hidden before `f_hit`, bursts outward cleanly for 4 frames, and vanishes!
+    """
+    root = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(root)
+    root.location = loc
+    mat = make_rickstyle_mat(name + "_mat", color=color, emit_strength=2.8, flat_unlit=True)
+    for i in range(rays):
+        ang = (i / rays) * math.tau
+        ray = add_box(
+            f"{name}_r{i}",
+            (math.cos(ang) * radius * 0.65, 0.0, math.sin(ang) * radius * 0.65),
+            (radius * 0.68, 0.012, 0.015), mat, rot=(0.0, -ang, 0.0), parent=root, lineart="EXCLUDE",
+        )
+        ray.visible_shadow = False
+    for fr, sc in [(max(1, f_hit - 1), 0.001), (f_hit, 0.55), (f_hit + 2, 1.25), (f_hit + 4, 0.001)]:
+        root.scale = (sc, sc, sc)
+        root.keyframe_insert("scale", frame=fr)
+    if root.animation_data and root.animation_data.action:
+        for fc in root.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                if int(round(kp.co.x)) in (max(1, f_hit - 1), f_hit + 4):
+                    kp.interpolation = "CONSTANT"
+    return root
+
+
+def spawn_dust_puff(name, loc, f_hit, scale=0.24, count=6):
+    """Reference-Matched Cartoon Impact Dust Cloud (8-frame puffy cloud burst on hard chair/foot landings!)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(root)
+    root.location = loc
+    mat = make_rickstyle_mat(name + "_mat", color=(0.94, 0.95, 0.98, 1.0), alpha=0.82, flat_unlit=True)
+    for i in range(count):
+        ang = (i / count) * math.tau
+        r = scale * (0.55 + (i % 2) * 0.25)
+        sp = add_sphere(
+            f"{name}_p{i}",
+            (math.cos(ang) * r, math.sin(ang) * r * 0.45, scale * 0.25),
+            scale * 0.36, mat, segs=12, parent=root, lineart="EXCLUDE",
+        )
+        sp.visible_shadow = False
+    for fr, sc in [(max(1, f_hit - 1), 0.001), (f_hit, 0.45), (f_hit + 3, 1.15), (f_hit + 8, 0.001)]:
+        root.scale = (sc, sc, sc)
+        root.keyframe_insert("scale", frame=fr)
+    return root
+
+
+def kf_lighting_mood_flip(world, lights_off, lights_on, f_flip, dark_col=(0.04, 0.08, 0.24, 1.0), dark_str=0.05):
+    """
+    Reference-Matched Instant Same-Frame Thriller Mood Flip (like bright office -> dark royal-blue + amber spotlight
+    in 1 frame on the twist beat!). Uses CONSTANT interpolation on world & light energies.
+    """
+    f_prev = max(1, int(f_flip) - 1)
+    bg = world.node_tree.nodes.get("Background")
+    if bg:
+        bg.inputs["Color"].keyframe_insert("default_value", frame=f_prev)
+        bg.inputs["Strength"].keyframe_insert("default_value", frame=f_prev)
+        bg.inputs["Color"].default_value = dark_col
+        bg.inputs["Color"].keyframe_insert("default_value", frame=int(f_flip))
+        bg.inputs["Strength"].default_value = float(dark_str)
+        bg.inputs["Strength"].keyframe_insert("default_value", frame=int(f_flip))
+        if world.node_tree.animation_data and world.node_tree.animation_data.action:
+            for fc in world.node_tree.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    if int(round(kp.co.x)) in (f_prev, int(f_flip)):
+                        kp.interpolation = "CONSTANT"
+    for li in lights_off:
+        li.data.keyframe_insert("energy", frame=f_prev)
+        li.data.energy = 0.0
+        li.data.keyframe_insert("energy", frame=int(f_flip))
+    for li, target_energy in lights_on:
+        li.data.energy = 0.0
+        li.data.keyframe_insert("energy", frame=f_prev)
+        li.data.energy = float(target_energy)
+        li.data.keyframe_insert("energy", frame=int(f_flip))
+    for item in list(lights_off) + [x[0] for x in lights_on]:
+        if item.data.animation_data and item.data.animation_data.action:
+            for fc in item.data.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    if int(round(kp.co.x)) in (f_prev, int(f_flip)):
+                        kp.interpolation = "CONSTANT"
+
+
 def snap_camera_cuts(cam, tgt, cut_end_frames):
+    """Snaps camera location, target, lens, Dutch roll (`CamRoll`), and DOF focus (`CamFocus`) to CONSTANT on hard cuts!"""
     cut_set = set(int(f) for f in cut_end_frames)
-    for obj_kf in (cam, tgt):
+    extra = [bpy.data.objects.get("CamRoll"), bpy.data.objects.get("CamFocus")]
+    for obj_kf in [cam, cam.data, tgt] + [o for o in extra if o is not None]:
         if obj_kf.animation_data and obj_kf.animation_data.action:
             for fc in obj_kf.animation_data.action.fcurves:
                 for kp in fc.keyframe_points:

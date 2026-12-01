@@ -22,8 +22,11 @@ from rickstyle_kit import (
     clear_scene, make_rickstyle_mat, make_realistic_cartoon_mat,
     add_box, add_cyl, add_sphere, add_decal_plane, add_textured_plane, add_glow_motes,
     build_rolling_chair, build_bookshelf,
-    enable_eevee_cinema, setup_rickstyle_compositor, setup_rickstyle_lineart,
-    setup_camera_rig, snap_camera_cuts,
+    enable_eevee_cinema, kf_motion_blur, setup_rickstyle_compositor, kf_filter_mood,
+    setup_rickstyle_lineart, setup_camera_rig, kf_camera_roll,
+    set_camera_dof, add_rack_focus, add_whip_pan, add_crash_zoom, add_drone_sweep,
+    add_camera_shake, add_handheld_drift, spawn_comic_impact_burst, spawn_dust_puff,
+    kf_lighting_mood_flip, snap_camera_cuts,
     vol_squash, polish_organic_fcurves,
 )
 
@@ -57,8 +60,8 @@ def main():
     scene.frame_end = total_frames
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(FRAMES_DIR / "frame_")
-    # Chibi V2 Surrounding Glow (Threshold=1.18 keeps snow-white faces razor-sharp while practical lights/screens bloom!)
-    setup_rickstyle_compositor(scene, glow_threshold=1.18, glow_strength=0.65, glow_size=0.82)
+    # Chibi V2 Surrounding Glow + Soft Vignette + Subtle Dispersion (Threshold=1.18 keeps snow-white faces razor-sharp!)
+    comp_nodes = setup_rickstyle_compositor(scene, glow_threshold=1.18, glow_strength=0.65, glow_size=0.82, vignette=0.12, dispersion=0.002)
 
     world = bpy.data.worlds.new("World")
     scene.world = world
@@ -118,7 +121,7 @@ def main():
     cam.keyframe_insert("location", frame=total_frames)
     tgt.keyframe_insert("location", frame=total_frames)
     hero.polish_curves()
-    polish_organic_fcurves([cam, tgt])
+    polish_organic_fcurves([cam, cam.data, tgt, bpy.data.objects.get("CamRoll"), bpy.data.objects.get("CamFocus")])
     snap_camera_cuts(cam, tgt, [])
 
     # Fine 0.0056 Grease Pencil ink: preserves realistic PBR bump & reflections while keeping crisp cartoon lines!
