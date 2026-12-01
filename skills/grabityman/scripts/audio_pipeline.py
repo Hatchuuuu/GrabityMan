@@ -197,6 +197,7 @@ def build_audio_master(
     engine_choice: str = "auto",
     bgm_path: Optional[Path] = None,
     use_cache: bool = True,
+    skip_rhubarb: bool = False,
 ):
     home = get_grabityman_home()
     spec = json.loads(script_path.read_text(encoding="utf-8-sig"))
@@ -242,21 +243,24 @@ def build_audio_master(
     else:
         print(f"[Turbo Cache] Reused all {len(lines)} cached voice lines (0s TTS time!).")
 
-    # 2. Parallel FFmpeg voice polish + Rhubarb lip-sync across CPU cores (4x-6x faster!)
-    rhubarb_exe = find_rhubarb(home)
+    # 2. Parallel FFmpeg voice polish + optional Rhubarb lip-sync across CPU cores (4x-6x faster!)
+    rhubarb_exe = None if skip_rhubarb else find_rhubarb(home)
 
     def process_one_line(line: dict) -> dict:
         lid = line["id"]
         raw_wav = raw_dir / f"{lid}.wav"
         pol_wav = proc_dir / f"{lid}.wav"
         vis_json = proc_dir / f"{lid}_visemes.json"
-        if lid in cached_ids and pol_wav.exists() and vis_json.exists():
-            mouth_cues = json.loads(vis_json.read_text(encoding="utf-8")).get("mouthCues", [])
+        if lid in cached_ids and pol_wav.exists() and (skip_rhubarb or vis_json.exists()):
+            mouth_cues = (
+                json.loads(vis_json.read_text(encoding="utf-8")).get("mouthCues", [])
+                if vis_json.exists() else []
+            )
             dur = ffprobe_duration(pol_wav)
         else:
             polish_voice_wav(raw_wav, pol_wav, is_narrator=(line.get("speaker") == "narrator"))
             dur = ffprobe_duration(pol_wav)
-            mouth_cues = run_rhubarb(rhubarb_exe, pol_wav, line["text"], vis_json)
+            mouth_cues = [] if skip_rhubarb else run_rhubarb(rhubarb_exe, pol_wav, line["text"], vis_json)
         return {"line": line, "pol_wav": pol_wav, "dur": dur, "mouthCues": mouth_cues}
 
     workers = max(1, min(8, os.cpu_count() or 4, len(lines)))
@@ -303,8 +307,26 @@ def build_audio_master(
     cmd.extend(["-filter_complex", ";".join(filters), "-map", "[vout]", "-ar", "44100", "-ac", "2", str(voice_track)])
     subprocess.run(cmd, capture_output=True, check=True)
 
-    # 3. Word-level alignment (WhisperX CUDA or fast proportional fallback)
-    words = compute_word_timings(timeline_lines, voice_track, use_whisperx=True)
+    # 3. Cached Word-level alignment (skips slow WhisperX CUDA reload on SFX/BGM remixes!)
+    align_cache_path = out_dir / ".whisperx_cache.json"
+    align_sig = hashlib.sha256(
+        json.dumps([{"id": m["id"], "text": m["text"], "start": m["start"], "end": m["end"]} for m in timeline_lines], sort_keys=True).encode("utf-8")
+    ).hexdigest()[:16]
+    words = None
+    if use_cache and align_cache_path.exists():
+        try:
+            ac = json.loads(align_cache_path.read_text(encoding="utf-8"))
+            if ac.get("sig") == align_sig and ac.get("words"):
+                words = ac["words"]
+                print(f"[Turbo Cache] Reused WhisperX word timings ({len(words)} words, 0s align time!).")
+        except Exception:
+            words = None
+    if not words:
+        words = compute_word_timings(timeline_lines, voice_track, use_whisperx=True)
+        try:
+            align_cache_path.write_text(json.dumps({"sig": align_sig, "words": words}), encoding="utf-8")
+        except Exception:
+            pass
 
     # 4. Cached Foley SFX pack + timed SFX layer
     sfx_bank = generate_studio_sfx_pack(sfx_dir)
@@ -394,7 +416,12 @@ def build_audio_master(
         "}\n"
     )
     (out_dir / "timeline_data.js").write_text(timeline_js, encoding="utf-8")
-    print(f"Audio master ready: {master_wav} ({total_dur:.2f}s, {len(timeline_lines)} lines, {len(words)} words, {len(cached_ids)} cached) + timeline_data.js")
+    total_f30 = max(30, int(round(total_dur * 30.0)))
+    print(f"Audio master ready: {master_wav} ({total_dur:.2f}s / {total_f30}f@30fps, {len(timeline_lines)} lines, {len(words)} words, {len(cached_ids)} cached) + timeline_data.js")
+    print("CUE_SUMMARY (30fps):")
+    for m in timeline_lines:
+        sf, ef = int(round(m["start"] * 30.0)), int(round(m["end"] * 30.0))
+        print(f"  {m['id']}: f{sf}-f{ef} ({m['start']:.2f}-{m['end']:.2f}s) | {m['text'][:72]}")
 
 
 def main():
@@ -404,6 +431,7 @@ def main():
     parser.add_argument("--engine", default="auto", choices=["auto", "qwen_custom", "kokoro"])
     parser.add_argument("--bgm", default=None, help="Optional royalty-free BGM file to sidechain-duck")
     parser.add_argument("--no-cache", action="store_true", help="Force regenerate all voice lines & lip-sync")
+    parser.add_argument("--skip-rhubarb", action="store_true", help="Skip Rhubarb mouth visemes (faster for narrator-only V5!)")
     args = parser.parse_args()
 
     build_audio_master(
@@ -412,6 +440,7 @@ def main():
         engine_choice=args.engine,
         bgm_path=Path(args.bgm) if args.bgm else None,
         use_cache=not args.no_cache,
+        skip_rhubarb=bool(args.skip_rhubarb),
     )
 
 

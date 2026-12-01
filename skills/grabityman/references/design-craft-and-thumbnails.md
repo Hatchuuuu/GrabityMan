@@ -29,10 +29,15 @@ Every thumbnail prompt passed to `image-generator` MUST specify ALL **6 Cinemati
 2. **Dramatic Complementary Rim Lighting:** Always pair two opposing cinema light temperatures — e.g., **warm golden-amber key/rim** vs **cool steel-cyan or deep cobalt shadow fill** — so characters pop off the background instantaneously even at tiny mobile size.
 3. **True 3-Plane Depth of Field (`f/1.8` Cinema Bokeh):** Separate Foreground (oversized razor-sharp hero / signature prop), Midground (secondary reaction or action slightly softened), and Background (atmospheric mist, glowing practical lights, rain/sparks, silhouette hook).
 4. **Exaggerated Instant Emotion:** Huge unmistakable facial reads (shocked wide eyes, smug asymmetrical side-eye, terrified sweat drops, mischievous grin, or piercing glowing amber slit eyes on shadow characters) — readable in **0.3 seconds** on a phone screen.
-5. **Punchy, Zero-Clutter Typography (`0–5 words` max):**
+5. **MANDATORY Pre-Generation Thumbnail Wording, Grammar & Punctuation Audit (`2–5 words` max):**
+   - **ANALYZE the wording BEFORE calling `image-generator`!** Never slap clunky sentences or mismatched punctuation onto a cover!
+   - **Natural Native Grammar & Exact Punctuation Match:**
+     - **Questions** (`WHY IS...`, `HOW DID...`, `WHAT IF...`, `WHERE DID...`) MUST use natural English question order (`"WHY IS MILK AT THE BACK?"` — **NEVER** clunky `"WHY MILK IS AT THE BACK!"`) and end strictly with **`?`** or **`?!`** (NEVER a mismatched `!`!).
+     - **Shock / Twist Statements** (`THE MILK TRAP!`, `IT'S ALL FAKE!`, `\$87... ZERO MILK?!`, `CAUGHT LYING!`) end with **`!`**, **`?!`**, or clean **no punctuation** (`THE MILK TRAP`).
+   - **Punchy Curiosity Complement (NOT a Clunky Verbatim Title):** Keep headlines to **2–4 punchy words** that read in **0.3 seconds** on a phone screen and complement the visual drama (`THE MILK TRAP!`, `WHY IS IT BACK THERE?`, `\$87... ZERO MILK?!`, `3 AM MISSION!`, `100% FAKE!`).
    - High-contrast 1–2 line stacked heavy display headline in dedicated negative space (e.g., stark white Line 1 + electric yellow `#FDE047` Line 2 with thick dark outline & soft drop shadow, or clean stark editorial title).
    - **Never** overlap text across character faces, eyes, or key clue details.
-   - Specify exact spelling in quotes and **always inspect via `read_file` afterwards** to confirm zero AI typos!
+   - Specify exact spelling + punctuation in quotes and **always inspect via `read_file` afterwards** — if ANY typo, awkward word order, or wrong punctuation (`!` on a question!) appears, regenerate immediately!
 6. **Character Continuity:** Describe the exact character archetype from the video (classic stickman, rim-lit crimson hoodie shadow, hand-inked flat-cap chibi, 3D noir fedora detective, 3D organic puffer/hoodie hero, or custom) so viewers recognize the cast instantly.
 
 ### Aspect Ratios & Export Specs
@@ -57,6 +62,6 @@ For in-video HTML/CSS overlays (`captions_hud.js`, Act cards, countdown timers, 
 Open EVERY generated thumbnail PNG with `read_file` and verify:
 - [ ] **Scroll-stopping painted-3D / cinema-poster quality** (NOT flat primitive vector shapes or raw viewport capture)
 - [ ] **0.5-second curiosity hook** — emotion + focal prop + short title immediately spark intrigue
-- [ ] **Zero spelling errors / garbled AI text**
+- [ ] **Zero spelling errors / garbled AI text / awkward grammar or wrong punctuation** (e.g. questions use natural word order + `?`/`?!`, NEVER `!` on a `"WHY..."` question!)
 - [ ] **Zero text overlapping faces or eyes**
 - [ ] **Exact character continuity** with the animated video

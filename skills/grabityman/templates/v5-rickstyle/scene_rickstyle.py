@@ -38,7 +38,7 @@ FRAMES_DIR.mkdir(parents=True, exist_ok=True)
 def load_total_frames(fps=30):
     for cand in (PROJ_DIR / "audio" / "audio_timeline.json", PROJ_DIR / "timeline.json"):
         if cand.exists():
-            data = json.loads(cand.read_text(encoding="utf-8"))
+            data = json.loads(cand.read_text(encoding="utf-8-sig"))
             if "total_frames" in data:
                 return int(data["total_frames"])
             if "duration" in data:
@@ -51,7 +51,7 @@ def main():
     total_frames = load_total_frames(fps)
     clear_scene()
     scene = bpy.context.scene
-    enable_eevee_cinema(scene, samples=28)
+    enable_eevee_cinema(scene, samples=24)
     scene.render.resolution_x = __WIDTH__
     scene.render.resolution_y = __HEIGHT__
     scene.render.resolution_percentage = 100
@@ -127,6 +127,10 @@ def main():
     # Fine 0.0056 Grease Pencil ink: preserves realistic PBR bump & reflections while keeping crisp cartoon lines!
     setup_rickstyle_lineart(radius=0.0056, boil=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(PROJ_DIR / "scene_rickstyle.blend"))
+
+    if os.environ.get("BUILD_ONLY") == "1":
+        print("RICKSTYLE_BUILD_ONLY_OK:", total_frames, flush=True)
+        return
 
     if os.environ.get("PREVIEW_ONLY") == "1":
         raw_frames = os.environ.get("PREVIEW_FRAMES", "")

@@ -67,6 +67,10 @@ Use whenever the user asks for **`V5`**, **`rickstyle`**, or viral Blender 3D st
    - **Smooth Alpha in EEVEE Next:** Always set `mat.surface_render_method = "BLENDED"`.
    - **Blender 4.5 `CompositorNodeGlare`:** Set `glare.inputs["Threshold"]`, `glare.inputs["Strength"]`, `glare.inputs["Size"]`.
    - **NEVER import `PIL` inside Blender scene scripts:** Generate all textures via `rickstyle_textures.py` (venv Python) BEFORE launching Blender!
+6. **ZERO Character Pass-Through & 100% Voice-Caption-Action Sync (MANDATORY CODE GATES!):**
+   - **Anti-Collision Guard:** Give passing characters dedicated `>= 0.90m` lanes (NEVER park idle characters inside a walk/run path!) and ALWAYS call **`validate_no_character_collisions(all_chars, scene)`** before saving/rendering — hard-fails on ANY frame where two characters overlap!
+   - **Exact Cue-Sheet Sync:** Load **`cues = load_cue_sheet(PROJ_DIR, fps=30)`** inside `scene_rickstyle.py` and drive character reactions, face swaps, impacts, and cuts from `cues.line_start(...)` / `cues.word_frame(...)` so character actions, voiceover, and zero-overlap `viral_clean` captions stay 100% locked with 0-frame drift!
+   - **Zero Wall-Running & Zero Confusing Location Teleports:** Always use **`build_animated_door(..., open_frame=...)`** for exits (NEVER run into solid wood/closed walls!), and ALWAYS bridge location/time jumps with pro transitions (`add_whip_pan_scene_bridge`, `add_swipe_card_wipe`, `add_iris_wipe_transition`, `add_zoom_through_transition`, `add_flash_impact_transition`, or `add_timecard_transition`)!
 
 ---
 

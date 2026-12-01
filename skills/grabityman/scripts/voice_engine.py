@@ -116,10 +116,11 @@ class QwenCustomVoiceEngine:
         self,
         items: List[Tuple[str, str, str, Path]],
         language: str = "English",
+        batch_size: int = 3,
     ) -> List[Tuple[Path, int, float]]:
         supported = self.get_supported_speakers()
         speaker_lookup = {str(s).lower(): str(s) for s in (supported or [])}
-        results = []
+        prepared = []
         for text, speaker, instruct, out_wav in items:
             out_wav = Path(out_wav)
             out_wav.parent.mkdir(parents=True, exist_ok=True)
@@ -127,15 +128,46 @@ class QwenCustomVoiceEngine:
             if language.lower().startswith("en") and spk_key in BANNED_ENGLISH_NARRATOR_SPEAKERS:
                 spk_key = "aiden"
             resolved_spk = speaker_lookup.get(spk_key, speaker_lookup.get("aiden", speaker))
-            wavs, sr = self.model.generate_custom_voice(
-                text=text,
-                language=language,
-                speaker=resolved_spk,
-                instruct=instruct or "Warm, lively, clear expressive storytelling voice",
-            )
-            audio = wavs[0]
-            sf.write(str(out_wav), audio, sr)
-            results.append((out_wav, int(sr), len(audio) / float(sr)))
+            prepared.append((
+                text,
+                resolved_spk,
+                instruct or "Warm, lively, clear expressive storytelling voice",
+                out_wav,
+            ))
+
+        results = []
+        bs = max(1, int(batch_size))
+        idx = 0
+        while idx < len(prepared):
+            chunk = prepared[idx:idx + bs]
+            try:
+                if len(chunk) > 1:
+                    wavs, sr = self.model.generate_custom_voice(
+                        text=[c[0] for c in chunk],
+                        language=[language] * len(chunk),
+                        speaker=[c[1] for c in chunk],
+                        instruct=[c[2] for c in chunk],
+                    )
+                else:
+                    c = chunk[0]
+                    wavs, sr = self.model.generate_custom_voice(
+                        text=c[0], language=language, speaker=c[1], instruct=c[2],
+                    )
+                for (_, _, _, out_wav), audio in zip(chunk, wavs):
+                    sf.write(str(out_wav), audio, sr)
+                    results.append((out_wav, int(sr), len(audio) / float(sr)))
+            except Exception:
+                # Safe automatic fallback to batch_size=1 if 6GB GPU hits VRAM peak on long lines!
+                if self._torch.cuda.is_available():
+                    self._torch.cuda.empty_cache()
+                for text, resolved_spk, inst, out_wav in chunk:
+                    wavs, sr = self.model.generate_custom_voice(
+                        text=text, language=language, speaker=resolved_spk, instruct=inst,
+                    )
+                    audio = wavs[0]
+                    sf.write(str(out_wav), audio, sr)
+                    results.append((out_wav, int(sr), len(audio) / float(sr)))
+            idx += bs
         return results
 
     def unload(self) -> None:

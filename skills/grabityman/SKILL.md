@@ -10,11 +10,15 @@ description: >-
 # GrabityMan — 5-Mode Turbo Animation Studio (`9:16` & `16:9`)
 
 ## Ultra-Lean Token & Turbo Speed Rules (ZERO Quality Loss!)
-1. **Read ONLY 2 docs per video:** Load `modes/<active>.md` (~400 tok) + [references/engine-api.md](references/engine-api.md) (~900 tok; in `V5 rickstyle`, load `modes/v5-rickstyle.md` + [references/rickstyle-cinematography.md](references/rickstyle-cinematography.md) instead!). **NEVER read full `templates/engine/*.js` files** just to check parameters!
-2. **Import Timelines — Never Paste JSON:** `audio_pipeline.py` auto-generates `audio/timeline_data.js` (`export const TIMELINE, sampleTimeline`). Import it in 1 line in `index.html` (saves 3k–24k tokens on visemes/word timings).
-3. **Quiet Studio Runner (`scripts/render_video.py` / `scripts/render_rickstyle.py`):** ALWAYS run `check`/`lookdev`, `snapshot`, and `render` via `scripts/render_video.py` (V1–V4) or `scripts/render_rickstyle.py` (V5 `rickstyle`) so logs stay compact.
-4. **0.4s Scaffold & Parallel Audio Cache:** Always use `scaffold_project.py` + cached multi-core `audio_pipeline.py`. Keep `dofEnabled: false` unless a hero close-up needs DOF.
-5. **Lean Chat / Rich Creation:** Keep Phases 1–6 chat updates to 1–2 lines. Keep Gate 0 warm & reassuring. **NEVER compress** creative writing in `script.json` (dialogue, acting `instruct`), world props, foley SFX, or `image-generator` thumbnail prompts.
+1. **Read ONLY 2 tiny docs per video (NEVER Read Full Kit/Engine Source!):**
+   - **V1–V4:** `modes/<active>.md` + [references/engine-api.md](references/engine-api.md) (NEVER read `templates/engine/*.js`!).
+   - **V5:** `modes/v5-rickstyle.md` + [references/v5-api-cheatsheet.md](references/v5-api-cheatsheet.md). **NEVER read the 2,000-line `rickstyle_kit.py`, `rickstyle_textures.py`, or `audio_timeline.json`!**
+2. **Import Timelines & Read Compact Cue Summary:** `audio_pipeline.py` (supports batched Qwen3-TTS, `--skip-rhubarb` for narrator-only V5, and cached WhisperX!) auto-prints a compact 10-line `CUE_SUMMARY (30fps)` directly on stdout and outputs `audio/audio_timeline.json` + `audio/timeline_data.js`. In V5 scenes, drive cuts/acting with `load_cue_sheet(PROJ_DIR)` — NEVER read `audio_timeline.json`!
+3. **1-Command Parallel Build-Once + Resume + NVENC Runner (`scripts/render_rickstyle.py`):**
+   - Auto-runs `preflight_check.py` (`0.2s` static check catching typos/missing textures BEFORE Blender launches!).
+   - Builds `.blend` ONCE, skips completed valid PNGs on resume, renders across `--workers 2` parallel GPU workers (with `enable_auto_room_culling(...)` for 2–3× speedup on multi-room sets, GPU compositor, persistent VRAM data, full `samples=24` quality!), encodes via NVIDIA `h264_nvenc -cq 17` (fallback `libx264 -crf 17`), runs `qa_gate.py`, and optionally auto-copies MP4 + cover thumbnail via `--deliver-to <folder>`!
+4. **1-Sheet Vision QA Budget (Saves 60%+ Vision Tokens!):** Inspect **ONLY** 1 `.gm_logs/lookdev_sheet.jpg` during lookdev (never read 4 separate full-res PNGs unless a panel needs zoom-in!), plus 1 decoded `qa_sheet` + 1 cover thumbnail on delivery!
+5. **5-Turn Production Cap & Lean Chat:** Combine scaffold + script + parallel audio + custom texture generation into Turn 1; write scene + run `lookdev` in Turn 2; polish (only if needed) & launch 1-command `--action render --workers 2 --deliver-to` + thumbnail subagent in parallel in Turn 3; inspect final `qa_sheet` + thumbnail & deliver in Turn 4! **NEVER compress** creative writing, acting, world detail, foley SFX, or thumbnail craft.
 
 ---
 
@@ -28,7 +32,7 @@ description: >-
 
 ---
 
-## Gate 1: 5-Mode Router (Auto-Selects `V4` on Upload, `V5` on "rickstyle" / "v5"!)
+## Gate 1: 5-Mode Router (Auto-Selects `V4` on Upload, `V5` on "rickstyle"!)
 | Mode | Style (`9:16` Short & `16:9` Long) | Active Playbook |
 |---|---|---|
 | **`V1` Comic-Pop 3D** | Bold ink outlines, vivid comic rooms & cast, fastest renders | [modes/v1-comic-3d.md](modes/v1-comic-3d.md) |
@@ -47,7 +51,7 @@ description: >-
 2. **Parallel Audio Master:** Run `audio_pipeline.py --script script.json --out-dir audio` (auto-creates `audio_master.wav`, `audio_timeline.json`, and `audio/timeline_data.js` at `-16.8 LUFS`). Audition opening WAV via `read_file`.
 3. **Scaffold & Build:** Run `python scripts/scaffold_project.py --mode <v1|v2|v3|v4|v5> --format <9:16|16:9> --out <dir>`.
    - **V1–V4 (Three.js/HyperFrames):** Use `references/engine-api.md`, import `{ TIMELINE, sampleTimeline }` from `./audio/timeline_data.js`, dress rich surroundings, register `window.__timelines[id]` + `registerScene`.
-   - **V5 `rickstyle` (Blender 4.5):** Follow [modes/v5-rickstyle.md](modes/v5-rickstyle.md) — customize `scene_rickstyle.py` using `rickstyle_kit.py` + `rickstyle_textures.py` (3D sculpted hair, pill torsos, NURBS rubber-hose limbs, live expressions, split lighting/sunbeams).
+   - **V5 `rickstyle` (Blender 4.5):** Follow [modes/v5-rickstyle.md](modes/v5-rickstyle.md) + [references/rickstyle-cinematography.md](references/rickstyle-cinematography.md).
 4. **Quiet Check & Snapshot / Lookdev QA (Sequential):**
    - **V1–V4:** `python scripts/render_video.py --dir <dir> --action check_and_snapshot --at <cut_midpoints>` -> inspect `contact-sheet.jpg`.
    - **V5 `rickstyle`:** `python scripts/render_rickstyle.py --dir <dir> --action lookdev --frames <cut_midpoints>` -> inspect `.gm_logs/lookdev_sheet.jpg`.
@@ -55,7 +59,7 @@ description: >-
    - **V1–V4:** `python scripts/render_video.py --dir <dir> --action render --format <9:16|16:9> --out <dir>/output/final_video.mp4`
    - **V5 `rickstyle`:** `python scripts/render_rickstyle.py --dir <dir> --action render --format <9:16|16:9> --out <dir>/output/final_video.mp4`
    Confirm `ok: true` and inspect the decoded 4×4 `qa_sheet` via `read_file`.
-6. **Impeccable Polish & Viral Painted-3D Thumbnails:** Run `impeccable detect` if installed; generate painted-3D movie-poster thumbnail(s) via `image-generator` (never flat Canvas drawings, never 1 locked template) and inspect via `read_file`.
+6. **Impeccable Polish & Viral Painted-3D Thumbnails:** Run `impeccable detect` if installed; **audit thumbnail wording, natural English grammar & exact punctuation (`?`/`?!` for questions, `!` for exclamations, 2–4 punchy words) BEFORE generating**; create painted-3D movie-poster thumbnail(s) via `image-generator` (never flat Canvas drawings, never 1 locked template) and proofread via `read_file`.
 
 ---
 
@@ -63,5 +67,5 @@ description: >-
 - **Zero Watermarks / Zero Mode Badges:** NEVER draw corner labels (`V1`–`V5`, `"COMIC-POP 3D"`, `"RICKSTYLE"`, `"GrabityMan"`) on official videos (story-native HUDs only).
 - **Unified Viral Captions:** Use `captionStyle: "viral_clean"` across ALL modes & formats (bold white + thick black outline, zero box — **1 word only** on `9:16` Shorts, **1–2 words** on `16:9` Long-Form; V4 overrides only if reference differs).
 - **Zero Style Bleed / V4 Fidelity:** Never turn a flat 2D reference into chibi or 3D; honor uploaded reference 100%.
-- **Physical Consistency:** Zero moonwalking (`faceDirection`), head yaw clamped `±37°`, world-space prop aiming, true sitting/sleeping poses, `>= 0.03` surface separation.
+- **Physical Consistency & Zero Character Pass-Through:** Zero moonwalking (`faceDirection`), head yaw clamped `±37°`, world-space prop aiming, true sitting/sleeping poses, `>= 0.03` surface separation, **ZERO characters walking through/overlapping each other** (always run `validate_no_character_collisions(...)` in V5!), and **100% voice-to-caption-to-character sync** (`load_cue_sheet(...)` + strict zero-overlap `viral_clean` captions).
 - **Visual & Audio Proof Always:** Always inspect `contact-sheet.jpg`, decoded 4×4 `qa_sheet`, opening voice WAV, and thumbnail PNG via `read_file`.

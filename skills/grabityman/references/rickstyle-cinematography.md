@@ -71,6 +71,15 @@ Rotate deliberately across these 7 camera archetypes so every cut feels fresh:
      kf_lighting_mood_flip(world, lights_off=[l_daylight], lights_on=[(l_amber, 160), (l_blue_rim, 180)], f_flip=240)
      kf_filter_mood(comp_nodes, 240, vignette=0.26, glow_strength=0.72, dispersion=0.006)
      ```
+7. **Spatial-Continuity Location & Time Bridges (ZERO Confusing Teleports & ZERO Running Into Closed Walls!):**
+   - **Real Open Swinging Doors (`build_animated_door`):** Whenever a character runs/walks out of a room, build a real hollow 3D frame + hinged door leaf swinging `108°` open so they exit through open air (NEVER run into a solid wood panel!).
+   - **6 Built-In High-Energy Location/Time Transitions (`rickstyle_kit.py`) — Mix 3–5 per video:**
+     - `add_whip_pan_scene_bridge(scene, cam, tgt, f_cut, ..., direction="left")` — matched-momentum 2-room motion-blurred whip-pan bridge (`5f out + 5f in`, sync `whoosh` SFX!).
+     - `add_swipe_card_wipe(cam, f_cut, direction="left"|"right"|"up"|"down", duration=10)` — bold diagonal comic speed-swipe bar + glowing accent stripe wiping cleanly across the lens!
+     - `add_iris_wipe_transition(cam, f_cut, duration=12)` — classic cartoon circular iris matte closing tightly on Room A and snapping wide open on Room B!
+     - `add_zoom_through_transition(scene, cam, tgt, f_cut, ...)` — fast match zoom-in into a doorway/screen -> cut -> burst zoom-out into the new location!
+     - `add_flash_impact_transition(comp_nodes, f_cut, duration=6)` — punchy 4–6 frame white/gold comic flash-cut on shocks, twists, or instant jumps!
+     - `add_timecard_transition(cam, f_start, hold_frames=16, tex_path=...)` — crisp bouncy pop-in cartoon card (`"3 SECONDS LATER..."`, `"MEANWHILE..."`, `"BACK AT THE STORE..."`) so time/place jumps are 100% unmistakable!
 
 ---
 

@@ -42,7 +42,7 @@ def resolve_home(explicit: str = None) -> Path:
 
 def main():
     parser = argparse.ArgumentParser(description="Scaffold a ready-to-render GrabityMan video project in <1 second.")
-    parser.add_argument("--mode", required=True, choices=["v1", "v2", "v3", "v4", "v5", "rickstyle"], help="Studio mode (v1/v2/v3/v4/v5/rickstyle)")
+    parser.add_argument("--mode", required=True, choices=["v1", "v2", "v3", "v4", "v5", "rickstyle"], help="Studio mode (v1..v5)")
     parser.add_argument("--format", default="9:16", choices=["9:16", "16:9"], help="Video format (9:16 Short or 16:9 Long)")
     parser.add_argument("--out", required=True, help="Target project directory to create")
     parser.add_argument("--title", default="GrabityMan Studio Project", help="Composition title")
