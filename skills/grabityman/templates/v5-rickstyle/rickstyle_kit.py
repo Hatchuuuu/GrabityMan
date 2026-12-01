@@ -1150,8 +1150,15 @@ class RickstyleCharacter:
 
 def _rickstyle_mb_toggle(sc, depsgraph=None):
     """Auto-enables EEVEE Next motion blur ONLY on whip-pan/crash-zoom frames (3x faster normal frames!)."""
-    if hasattr(sc.render, "use_motion_blur"):
-        sc.render.use_motion_blur = bool(getattr(sc.render, "motion_blur_shutter", 0.0) > 0.01)
+    if not hasattr(sc.render, "use_motion_blur"):
+        return
+    sh = float(getattr(sc.render, "motion_blur_shutter", 0.0))
+    if sc.animation_data and sc.animation_data.action:
+        for fc in sc.animation_data.action.fcurves:
+            if "motion_blur_shutter" in fc.data_path:
+                sh = float(fc.evaluate(sc.frame_current))
+                break
+    sc.render.use_motion_blur = bool(sh > 0.01)
 
 
 def enable_eevee_cinema(scene, samples=28, motion_blur=True, shutter=0.0):
