@@ -43,7 +43,7 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 | Feature | What You Get Out of the Box |
 |---|---|
-| **4 Dedicated Studio Modes (`V1–V4`) + `flat_toon_v2`** | Switch cleanly between **V1 Comic-Pop 3D**, **V2 Cinema 3D**, **V3 Flat-Toon Hybrid**, **V3.2 `flat_toon_v2`** (golden-hour sunlit cartoon worlds, slightly zoomed-out full-body framing, 7 varied transitions, popping motion graphics/maps/arrows & 12-layer sound design), or **V4 Reference Clone** — zero accidental style bleed. |
+| **4 Dedicated Studio Modes (`V1–V4`)** | Switch cleanly between **V1 Comic-Pop 3D**, **V2 Cinema 3D**, **V3 Flat-Toon Hybrid 2.5D** (flat stick-cartoon cast inside sunlit 3D worlds), or **V4 Reference Clone** — zero accidental style bleed. |
 | **100% Reference Image & Video Cloning (`V4`)** | Drop any character drawing, character sheet, or reference clip — GrabityMan automatically dissects its **character 360° views, lighting, surroundings, cut rhythm, captions, and voiceover energy** and builds a 100% original story in that exact style. |
 | **360° Flat Character Motion & Emotion Marks** | Smooth `0° → 360°` turnarounds (front, 3/4, side profile, back view), natural walking, running, sitting on real 3D stools/benches, auto-blinking, and 8 pop-in cartoon emotion marks (`!`, `?`, sweat drops, hearts, anger vein, lightbulb, sparkles, `ZZZ`). |
 | **Turbo Parallel & Quota-Saver Engine** | Instant project scaffolding, multi-core parallel audio/lip-sync, smart incremental caching, and an ultra-low-token studio architecture — **produces up to 4×–6× more videos on the same quota at maximum speed with zero quality loss**. |

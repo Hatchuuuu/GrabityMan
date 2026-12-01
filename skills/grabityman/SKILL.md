@@ -33,8 +33,7 @@ description: >-
 |---|---|---|
 | **`V1` Comic-Pop 3D** | Bold ink outlines, vivid comic rooms & cast, fastest renders | [modes/v1-comic-3d.md](modes/v1-comic-3d.md) |
 | **`V2` Cinema 3D** | Soft animated-film lighting, sculpted hair/hoodies, neon/rain/HUD | [modes/v2-cinema-3d.md](modes/v2-cinema-3d.md) |
-| **`V3` Flat-Toon Hybrid** | Original flat 2D stick-cartoon cast (`flat_toon`, 360°, sitting, marks) in sunlit 3D worlds + `viral_clean` captions | [modes/v3-flat-hybrid.md](modes/v3-flat-hybrid.md) |
-| **`V3.2` `flat_toon_v2`** | Golden-hour dappled-sunlight 3D cartoon + zoomed-out full-body framing, 7 varied transitions, popping motion graphics/maps/arrows, 12-SFX layered sound design | [modes/v3-flat-toon-v2.md](modes/v3-flat-toon-v2.md) |
+| **`V3` Flat-Toon Hybrid** | Flat 2D stick-cartoon cast (`flat_toon`, 360°, sitting, marks) in sunlit 3D worlds + `viral_clean` captions | [modes/v3-flat-hybrid.md](modes/v3-flat-hybrid.md) |
 | **`V4` Reference Clone** | **AUTO-SELECTED** when user sends ANY character image/sheet or video clip (`scripts/analyze_reference.py`) | [modes/v4-reference-clone.md](modes/v4-reference-clone.md) |
 
 - If user gives only a topic (no image/video), pitch a tight 4-line plan (original hook + twist, recommended mode + `9:16`/`16:9`, swappable cast) so they can reply **"go"** or tweak in 1 line.

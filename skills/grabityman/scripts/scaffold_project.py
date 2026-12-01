@@ -22,8 +22,6 @@ MODE_STARTERS = {
     "v1": "v1-comic-3d",
     "v2": "v2-cinema-3d",
     "v3": "v3-flat-hybrid",
-    "v3_v2": "v3-flat-toon-v2",
-    "flat_toon_v2": "v3-flat-toon-v2",
     "v4": "v3-flat-hybrid",  # V4 adapts dynamically after reference dissection; starts with hybrid 2D+3D engine ready!
 }
 
@@ -42,7 +40,7 @@ def resolve_home(explicit: str = None) -> Path:
 
 def main():
     parser = argparse.ArgumentParser(description="Scaffold a ready-to-render GrabityMan video project in <1 second.")
-    parser.add_argument("--mode", required=True, choices=["v1", "v2", "v3", "v3_v2", "flat_toon_v2", "v4"], help="Studio mode (v1/v2/v3/flat_toon_v2/v4)")
+    parser.add_argument("--mode", required=True, choices=["v1", "v2", "v3", "v4"], help="Studio mode (v1/v2/v3/v4)")
     parser.add_argument("--format", default="9:16", choices=["9:16", "16:9"], help="Video format (9:16 Short or 16:9 Long)")
     parser.add_argument("--out", required=True, help="Target project directory to create")
     parser.add_argument("--title", default="GrabityMan Studio Project", help="Composition title")
