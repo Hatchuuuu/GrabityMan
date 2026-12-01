@@ -199,7 +199,7 @@ def build_audio_master(
     use_cache: bool = True,
 ):
     home = get_grabityman_home()
-    spec = json.loads(script_path.read_text(encoding="utf-8"))
+    spec = json.loads(script_path.read_text(encoding="utf-8-sig"))
     language = spec.get("language", "English")
     raw_dir = out_dir / "raw_tts"
     proc_dir = out_dir / "processed"
