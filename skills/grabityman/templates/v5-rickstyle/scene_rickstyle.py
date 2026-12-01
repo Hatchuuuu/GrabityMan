@@ -19,6 +19,7 @@ from rickstyle_kit import (
     clear_scene, make_rickstyle_mat, add_box, add_cyl, add_sphere, add_decal_plane,
     build_rolling_chair, build_bookshelf,
     setup_rickstyle_compositor, setup_rickstyle_lineart, setup_camera_rig, snap_camera_cuts,
+    vol_squash, polish_organic_fcurves,
 )
 
 TEX = PROJ_DIR / "textures"
@@ -83,12 +84,10 @@ def main():
         hair_style="emp_bangs", hair_tex=TEX / "hair_emp_brown.png", rot_z=0.0,
     )
     hero.kf_expr(1, "smug")
-    hero.kf_pose(1, loc=(0.0, 1.2, 0.0), hips_rot=(0.03, 0.04, 0),
-                 l_arm=((-0.42, -0.04, 0.34), (-0.21, -0.08, 0.16)),
-                 r_arm=(( 0.42, -0.18, 0.36), ( 0.28, -0.32, 0.56)))
-    hero.kf_pose(total_frames, loc=(0.0, 1.2, 0.0), hips_rot=(-0.03, -0.04, 0),
-                 l_arm=((-0.42, -0.04, 0.34), (-0.21, -0.08, 0.16)),
-                 r_arm=(( 0.42, -0.18, 0.40), ( 0.26, -0.34, 0.62)))
+    # 12-Principles zero-skate 3/4 walk + living idle & smooth AUTO_CLAMPED curves!
+    hero.walk_to(6, min(60, total_frames - 10), (-0.65, 1.45, 0.0), (0.15, 1.15, 0.0),
+                 step_frames=9, anticipate=True, settle=True, head_look=(0.0, 0.0, -0.35))
+    hero.add_blinks(1, total_frames, interval=66, base_expr="smug")
 
     bpy.ops.object.light_add(type="AREA", location=(0.0, 0.2, 3.35))
     li = bpy.context.active_object
@@ -101,6 +100,8 @@ def main():
     cam.location = (-0.2, -1.4, 1.40)
     cam.keyframe_insert("location", frame=total_frames)
     tgt.keyframe_insert("location", frame=total_frames)
+    hero.polish_curves()
+    polish_organic_fcurves([cam, tgt])
     snap_camera_cuts(cam, tgt, [])
 
     setup_rickstyle_lineart(radius=0.0068, boil=True)

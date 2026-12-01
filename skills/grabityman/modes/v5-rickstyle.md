@@ -66,3 +66,28 @@ Use whenever the user asks for **`V5`**, **`rickstyle`**, or viral Blender 3D st
    - **`lineart.usage = "OCCLUSION_ONLY"` (NEVER `"EXCLUDE"`) on Characters & Limbs:** Prevents background Grease Pencil wall/desk lines from bleeding X-ray style through characters! Only transparent light shafts (`sunbeam_soft.png`) and wall paint stripes use `"EXCLUDE"`.
    - **Smooth Alpha in EEVEE Next:** Always set `mat.surface_render_method = "BLENDED"` for sunbeams & RGBA circular decals.
    - **Blender 4.5 `CompositorNodeGlare`:** Set `glare.inputs["Threshold"]`, `glare.inputs["Strength"]`, `glare.inputs["Size"]` (socket inputs, NOT legacy attributes!).
+   - **NEVER import `PIL` inside Blender scene scripts:** Blender's bundled Python has no Pillow — ALWAYS generate all textures via `rickstyle_textures.py` (or a separate venv Python script) BEFORE invoking Blender!
+
+---
+
+## 3. Mandatory 12 Principles of Animation in V5 `rickstyle` (Built Into `rickstyle_kit.py`!)
+
+Every `V5 rickstyle` video MUST apply all 12 Disney/Pixar animation principles using the reusable methods built into `RickstyleCharacter`:
+
+1. **Squash & Stretch (`vol_squash(sz)`):** ALWAYS use true volume-preserving squash & stretch `sx = sy = 1 / sqrt(sz)` on `hips_scale` (and subtle counter-squash on `head_scale`) on walk Down (`0.93`), run Down (`0.89`), jump/stretch (`1.06–1.10`), impacts (`0.90–0.92`), and reaction pops!
+2. **Anticipation (`anticipate=True`):** Insert a **3–5 frame wind-up** moving opposite the action (crouch dip + slight backward lean + arm pull-back) before EVERY walk takeoff, run burst, reach/twist, desk foot-kick, door yank, or prop tap!
+3. **Staging:** Guarantee clear silhouette separation — held props & tapping hands must NEVER obscure the eyes/face (grip props on their outer side edge via `attach_prop(..., grip_offset=...)` and curve arms under the chin or to open side space!).
+4. **Pose-to-Pose + Breakdowns:** Block strong key story poses first, then ALWAYS add explicit **Breakdown frames** (mid-stride passing lift, high parabolic knee-lift clearing desk edges, curved entrance arc for hands) so F-curves never slice straight through furniture.
+5. **Follow-Through & Overlapping Action (`head_lag=2`):** Offset `head_piv` rotation/bounce **`+2` frames behind `hips`** on every beat (`kf_pose(..., head_lag=2)`), and let props/hinged doors overshoot **12%–18%** past their target before a damped 4-frame settle!
+6. **Slow In & Slow Out (`char.polish_curves()` & `polish_organic_fcurves([...])`):** ALWAYS call `polish_curves()` on every character (and `polish_organic_fcurves` on animated props/camera) BEFORE `snap_camera_cuts(...)` so all organic motion uses smooth `AUTO_CLAMPED` Bezier easing (NEVER robotic `LINEAR`!).
+7. **Arcs:** Every walk/run swing foot travels on a **parabolic vertical lift arc** (`lift_h * sin(pi * ph)`), every hand reach enters along a **curved elbow arc**, and every head turn dips slightly mid-turn.
+8. **Secondary Action (`char.add_blinks(...)` + living idle):** NO character may ever freeze like a statue while another character acts — keep subtle breathing (`±0.02m` hips Z + `vol_squash(0.97..1.03)`), mug swirls, loafer toe wiggles, and 3-frame natural eye blinks running continuously!
+9. **Timing (30 fps Rickstyle Cadence):**
+   - **Walk (`char.walk_to(...)`):** `step_frames=8–10` (16–20f full L+R cycle) with 4-phase Contact → Down → Passing → Up!
+   - **Run (`char.run_to(...)`):** `step_frames=6` (12f full cycle) with **true aerial flight phase** where both feet clear the ground!
+   - **Snappy Reaction / Prop Click:** `4–6f` hit + `3–4f` overshoot + `4–5f` settle!
+10. **Exaggeration:** Bold cartoon **Line of Action** torso lean (`+0.09 rad` walk, `+0.22 rad` run, `±0.10–0.20 rad` shocked recoil), live expression double-takes (`annoyed` → `worried` → `shocked`), and snappy spring overshoots.
+11. **Solid Weight & Contact (ZERO Skating / ZERO Floating Props!):**
+    - **`walk_to()` & `run_to()`** mathematically lock each planted stance foot to the floor while the root drives forward (canceling root displacement in local travel space -> **ZERO foot sliding / ZERO moonwalking**; ALWAYS align movement with 3/4 forward facing!).
+    - **`char.attach_prop(prop_root, hand="right"|"left", grip_offset=..., track_cam=cam)`:** Wrap the mitten hand directly onto the prop's handle or lower side edge (e.g., coffee mug handle or remote outer edge) — NEVER float props detached above a hand ball!
+12. **Appeal:** Asymmetric posing (never mirrored teapot-handle arms!), cheeky head tilts (`±6°–10°`), expressive round-capped marker faces, and tactile 3D lighting.

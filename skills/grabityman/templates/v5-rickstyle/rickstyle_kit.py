@@ -11,6 +11,29 @@ import math
 from pathlib import Path
 import bpy
 import bmesh
+from mathutils import Vector
+
+
+def vol_squash(sz: float):
+    """Principle #1 (Squash & Stretch): True volume-preserving scale (sx = sy = 1 / sqrt(sz))."""
+    sz = max(0.65, min(1.45, float(sz)))
+    sxy = 1.0 / math.sqrt(sz)
+    return (sxy, sxy, sz)
+
+
+def polish_organic_fcurves(objs, keep_constant_data_paths=("default_value",)):
+    """Principle #6 (Slow In & Slow Out): Smooth AUTO_CLAMPED Bezier easing on all organic motion (never linear!)."""
+    for obj in objs:
+        if not obj or not obj.animation_data or not obj.animation_data.action:
+            continue
+        for fc in obj.animation_data.action.fcurves:
+            if any(p in fc.data_path for p in keep_constant_data_paths):
+                continue
+            for kp in fc.keyframe_points:
+                if kp.interpolation != "CONSTANT":
+                    kp.interpolation = "BEZIER"
+                    kp.handle_left_type = "AUTO_CLAMPED"
+                    kp.handle_right_type = "AUTO_CLAMPED"
 
 
 def clear_scene():
@@ -714,10 +737,14 @@ class RickstyleCharacter:
     def kf_pose(
         self, frame,
         loc=None, rot_z=None, hips_loc=None, hips_rot=(0, 0, 0), hips_scale=(1, 1, 1),
-        head_rot=(0, 0, 0),
+        head_rot=(0, 0, 0), head_scale=None, head_lag=0,
         l_arm=None, r_arm=None, l_leg=None, r_leg=None,
         l_foot_rot=(0, 0, 0), r_foot_rot=(0, 0, 0),
     ):
+        """
+        Keyframe character pose with optional head_lag (Principle #5: Follow-Through & Overlapping Action!).
+        When head_lag > 0 (typically 2-3 frames), head_piv rotation & scale land +head_lag frames after hips!
+        """
         if loc is not None:
             self.root.location = loc
             self.root.keyframe_insert("location", frame=frame)
@@ -731,8 +758,13 @@ class RickstyleCharacter:
         self.hips.keyframe_insert("rotation_euler", frame=frame)
         self.hips.scale = hips_scale
         self.hips.keyframe_insert("scale", frame=frame)
+
+        hf = frame + int(head_lag)
         self.head_piv.rotation_euler = head_rot
-        self.head_piv.keyframe_insert("rotation_euler", frame=frame)
+        self.head_piv.keyframe_insert("rotation_euler", frame=hf)
+        if head_scale is not None:
+            self.head_piv.scale = head_scale
+            self.head_piv.keyframe_insert("scale", frame=hf)
 
         la = l_arm if l_arm is not None else ((-0.32, -0.04, 0.28), (-0.25, -0.10, 0.08))
         ra = r_arm if r_arm is not None else (( 0.32, -0.04, 0.28), ( 0.25, -0.10, 0.08))
@@ -743,6 +775,203 @@ class RickstyleCharacter:
         self.r_arm.kf(frame, self.r_sh_base, ra[0], ra[1])
         self.l_leg.kf(frame, self.l_hip_base, ll[0], ll[1], l_foot_rot)
         self.r_leg.kf(frame, self.r_hip_base, rl[0], rl[1], r_foot_rot)
+
+    def attach_prop(self, prop_root, hand="right", grip_offset=(0.0, -0.02, 0.0), rot=(0.0, 0.0, 0.0), track_cam=None):
+        """
+        Principle #11 (Solid Contact / Natural Holding):
+        Parents a handheld prop directly to the character's curved mitten hand with palm-side grip overlap
+        so the prop NEVER floats above the hand! Optional track_cam keeps readable screens facing the viewer.
+        """
+        piv = self.r_arm.tip_piv if hand == "right" else self.l_arm.tip_piv
+        prop_root.parent = piv
+        prop_root.location = grip_offset
+        prop_root.rotation_euler = rot
+        if track_cam is not None:
+            rtrk = prop_root.constraints.new("TRACK_TO")
+            rtrk.target = track_cam
+            rtrk.track_axis = "TRACK_NEGATIVE_Y"
+            rtrk.up_axis = "UP_Z"
+        return prop_root
+
+    def _locomote(
+        self, f_start, f_end, p_start, p_end,
+        is_run=False, step_frames=9, face_yaw=None, hips_z=0.56,
+        anticipate=True, settle=True, hold_l_arm=None, hold_r_arm=None,
+        head_look=(0.0, 0.0, 0.0),
+    ):
+        """
+        12-Principles Locomotion Engine (Walk & Run):
+        - Principle #1: Volume-preserving Squash (Down) & Stretch (Up / Flight)
+        - Principle #2: 4-frame Anticipation dip & wind-up before first step
+        - Principle #4/#11: True 4-phase Contact -> Down -> Passing -> Up(Flight) with WORLD-LOCKED planted feet (ZERO skating!)
+        - Principle #5: +2-frame Head Overlap lag behind hip bounce
+        - Principle #7: Parabolic swing-foot lift Arcs & opposite curved rubber-hose arm swings
+        - Principle #10: Bold forward Line-of-Action torso lean (+0.09 walk / +0.24 run) + arrival overshoot & settle!
+        """
+        va = Vector(p_start)
+        vb = Vector(p_end)
+        delta = vb - va
+        dist = delta.length
+        dur = max(4, int(f_end - f_start))
+        # Local -Y is forward -> world facing dir (sin(rz), -cos(rz)) -> rz = atan2(dx, -dy)
+        travel_yaw = math.atan2(delta.x, -delta.y) if dist > 1e-4 else float(self.root.rotation_euler.z)
+        rz = travel_yaw if face_yaw is None else face_yaw
+        # Compute local travel direction inside character's rotated frame so planted foot cancels root motion EXACTLY!
+        cos_r, sin_r = math.cos(-rz), math.sin(-rz)
+        loc_dx = delta.x * cos_r - delta.y * sin_r
+        loc_dy = delta.x * sin_r + delta.y * cos_r
+        loc_dir = Vector((loc_dx, loc_dy, 0.0))
+        if loc_dir.length > 1e-4:
+            loc_dir.normalize()
+        else:
+            loc_dir = Vector((0.0, -1.0, 0.0))
+
+        n_steps = max(2, int(round(dur / max(4, step_frames))))
+        stride_len = dist / n_steps
+        step_span = min(0.28 if is_run else 0.22, stride_len * 0.52)
+        lift_h = 0.21 if is_run else 0.13
+        lean_x = 0.22 if is_run else 0.09
+        arm_amp = 0.28 if is_run else 0.18
+        sway_amp = 0.075 if is_run else 0.055
+
+        # Principle #2 (Anticipation): 3-4 frame wind-up crouch leaning slightly opposite travel before step 0!
+        if anticipate and f_start >= 5:
+            f_ant = f_start - 4
+            self.kf_pose(
+                f_ant, loc=tuple(va), rot_z=rz,
+                hips_loc=(0.0, 0.0, hips_z - 0.055),
+                hips_rot=(-0.08 if is_run else -0.04, 0.0, 0.0),
+                hips_scale=vol_squash(0.90),
+                head_rot=(0.08 + head_look[0], head_look[1], head_look[2]), head_lag=1,
+                l_arm=hold_l_arm or ((-0.34, 0.10, 0.26), (-0.26, 0.18, 0.16)),
+                r_arm=hold_r_arm or (( 0.34, 0.10, 0.26), ( 0.26, 0.18, 0.16)),
+                l_leg=((-0.11, -0.08, -0.24), (-0.10, -0.02, -(hips_z - 0.055) + 0.024)),
+                r_leg=(( 0.11, -0.08, -0.24), ( 0.10, -0.02, -(hips_z - 0.055) + 0.024)),
+            )
+
+        # 4-Phase Step Generator (Contact=0.0, Down=0.25, Passing=0.50, Up/Flight=0.75)
+        phase_defs = (
+            # (phase_t, hz_off, sz, torso_pitch_off, arm_phase, is_flight)
+            (0.00,  0.00, 1.00,  0.00,  1.00, False),  # Contact
+            (0.25, -0.055 if is_run else -0.042, 0.89 if is_run else 0.93,  0.05,  0.45, False),  # Down (Squash!)
+            (0.50,  0.015, 1.01, -0.02, -0.15, False),  # Passing
+            (0.75,  0.115 if is_run else 0.042, 1.10 if is_run else 1.06, -0.04, -0.95, is_run),  # Up / Aerial Flight (Stretch!)
+        )
+
+        for k in range(n_steps):
+            stance_left = (k % 2 == 0)
+            s_sign = -1.0 if stance_left else 1.0
+            for ph, hz_off, sz, p_off, a_ph, flight in phase_defs:
+                u_global = (k + ph) / n_steps
+                fr = int(round(f_start + u_global * dur))
+                world_pos = va.lerp(vb, u_global)
+                hz = hips_z + hz_off
+                floor_local_z = -hz + 0.025
+
+                # Stance foot plants solidly on floor (cancels root advance -> ZERO floor skating!)
+                # During Run aerial flight (ph=0.75), even push-off foot lifts cleanly +0.07m into air!
+                stance_along = (0.5 - ph) * (2.0 * step_span)
+                stance_z = (floor_local_z + 0.08) if flight else floor_local_z
+                stance_tip = Vector((s_sign * 0.095, 0.0, stance_z)) + loc_dir * stance_along
+                # Curved rubber-hose knee pushes slightly forward on Down squash
+                knee_bend = 0.09 if ph == 0.25 else 0.04
+                stance_mid = (Vector((s_sign * 0.095, 0.0, 0.05)) + stance_tip) * 0.5 + loc_dir * knee_bend
+
+                # Swing foot travels forward on a TRUE PARABOLIC ARC (Principle #7!)
+                swing_along = (-0.5 + ph) * (2.0 * step_span)
+                swing_z = floor_local_z + lift_h * math.sin(math.pi * ph)
+                swing_tip = Vector((-s_sign * 0.095, 0.0, swing_z)) + loc_dir * swing_along
+                swing_mid = (Vector((-s_sign * 0.095, 0.0, 0.05)) + swing_tip) * 0.5 + loc_dir * (0.14 if is_run else 0.10)
+
+                l_leg_pose = (tuple(stance_mid), tuple(stance_tip)) if stance_left else (tuple(swing_mid), tuple(swing_tip))
+                r_leg_pose = (tuple(swing_mid), tuple(swing_tip)) if stance_left else (tuple(stance_mid), tuple(stance_tip))
+                l_frot = (0.28 * math.sin(math.pi * ph) if not stance_left else (-0.22 if ph > 0.6 else 0.0), 0.0, 0.0)
+                r_frot = (0.28 * math.sin(math.pi * ph) if stance_left else (-0.22 if ph > 0.6 else 0.0), 0.0, 0.0)
+
+                # Opposite curved rubber-hose arm swing (unless holding a prop!)
+                arm_dir_sign = -s_sign * a_ph
+                la_z_lift = 0.12 * max(0.0, arm_dir_sign) + (0.08 if is_run else 0.0)
+                ra_z_lift = 0.12 * max(0.0, -arm_dir_sign) + (0.08 if is_run else 0.0)
+                l_arm_pose = hold_l_arm or (
+                    tuple(Vector((-0.34, 0.0, 0.28 + la_z_lift * 0.4)) + loc_dir * (arm_amp * 0.55 * arm_dir_sign)),
+                    tuple(Vector((-0.26, 0.0, 0.12 + la_z_lift)) + loc_dir * (arm_amp * arm_dir_sign)),
+                )
+                r_arm_pose = hold_r_arm or (
+                    tuple(Vector(( 0.34, 0.0, 0.28 + ra_z_lift * 0.4)) + loc_dir * (-arm_amp * 0.55 * arm_dir_sign)),
+                    tuple(Vector(( 0.26, 0.0, 0.12 + ra_z_lift)) + loc_dir * (-arm_amp * arm_dir_sign)),
+                )
+
+                # Principle #5 (Head Overlap lag +2 frames!) + Counter-roll hip sway!
+                hip_roll = s_sign * sway_amp * math.sin(math.pi * ph)
+                hip_yaw = s_sign * (0.12 if is_run else 0.07) * math.cos(math.pi * ph)
+                self.kf_pose(
+                    fr, loc=tuple(world_pos), rot_z=rz,
+                    hips_loc=(0.0, 0.0, hz),
+                    hips_rot=(lean_x + p_off, hip_roll, hip_yaw),
+                    hips_scale=vol_squash(sz),
+                    head_rot=(-0.55 * (lean_x + p_off) + head_look[0], -hip_roll * 1.3 + head_look[1], -hip_yaw * 0.6 + head_look[2]),
+                    head_scale=vol_squash(1.0 + (1.0 - sz) * 0.35),
+                    head_lag=2,
+                    l_arm=l_arm_pose, r_arm=r_arm_pose,
+                    l_leg=l_leg_pose, r_leg=r_leg_pose,
+                    l_foot_rot=l_frot, r_foot_rot=r_frot,
+                )
+
+        # Principle #5/#10 (Arrival Overshoot & Settle!): plants feet, leans slightly past stop, then settles cleanly!
+        floor_z = -hips_z + 0.025
+        if settle:
+            self.kf_pose(
+                f_end, loc=tuple(vb), rot_z=rz,
+                hips_loc=(0.0, 0.0, hips_z - 0.035),
+                hips_rot=(lean_x * 1.25, 0.0, 0.0),
+                hips_scale=vol_squash(0.92),
+                head_rot=(-0.08 + head_look[0], head_look[1], head_look[2]), head_scale=(1, 1, 1), head_lag=2,
+                l_arm=hold_l_arm or ((-0.34, -0.10, 0.28), (-0.25, -0.18, 0.14)),
+                r_arm=hold_r_arm or (( 0.34, -0.10, 0.28), ( 0.25, -0.18, 0.14)),
+                l_leg=((-0.11, -0.05, -0.25), (-0.10, -0.04, floor_z + 0.035)),
+                r_leg=(( 0.11, -0.05, -0.25), ( 0.10,  0.04, floor_z + 0.035)),
+            )
+            self.kf_pose(
+                f_end + 5, loc=tuple(vb), rot_z=rz,
+                hips_loc=(0.0, 0.0, hips_z),
+                hips_rot=(0.0, 0.0, 0.0),
+                hips_scale=(1, 1, 1),
+                head_rot=head_look, head_scale=(1, 1, 1), head_lag=2,
+                l_arm=hold_l_arm or ((-0.32, -0.04, 0.28), (-0.24, -0.10, 0.08)),
+                r_arm=hold_r_arm or (( 0.32, -0.04, 0.28), ( 0.24, -0.10, 0.08)),
+                l_leg=((-0.10, -0.04, -0.26), (-0.10, -0.02, floor_z)),
+                r_leg=(( 0.10, -0.04, -0.26), ( 0.10, -0.02, floor_z)),
+            )
+
+    def walk_to(self, f_start, f_end, p_start, p_end, step_frames=9, **kwargs):
+        """12-Principles zero-skating 4-phase Walk Cycle (Contact -> Down -> Passing -> Up + Head Overlap!)."""
+        return self._locomote(f_start, f_end, p_start, p_end, is_run=False, step_frames=step_frames, **kwargs)
+
+    def run_to(self, f_start, f_end, p_start, p_end, step_frames=6, **kwargs):
+        """12-Principles energetic cartoon Run Cycle with true aerial flight phase, high arcs & skid settle!"""
+        return self._locomote(f_start, f_end, p_start, p_end, is_run=True, step_frames=step_frames, **kwargs)
+
+    def add_blinks(self, f_start, f_end, interval=68, base_expr=None, blink_expr="blink"):
+        """Principle #8 (Secondary Action): Automatic 3-frame natural eye blinks on non-speaking/idle spans!"""
+        if blink_expr not in self.expr_switches:
+            return
+        restore = base_expr or self.default_expr
+        f = int(f_start) + interval // 2
+        while f + 4 < f_end:
+            self.kf_expr(f, blink_expr)
+            self.kf_expr(f + 3, restore)
+            f += interval
+
+    def polish_curves(self):
+        """Principle #6 (Slow In / Slow Out): Applies smooth AUTO_CLAMPED Bezier handles across entire rig!"""
+        objs = [
+            self.root, self.hips, self.head_piv,
+            self.l_arm.curve_obj, self.l_arm.curve_obj.data, self.l_arm.tip_piv,
+            self.r_arm.curve_obj, self.r_arm.curve_obj.data, self.r_arm.tip_piv,
+            self.l_leg.curve_obj, self.l_leg.curve_obj.data, self.l_leg.tip_piv,
+            self.r_leg.curve_obj, self.r_leg.curve_obj.data, self.r_leg.tip_piv,
+        ]
+        polish_organic_fcurves(objs)
 
 
 def setup_rickstyle_compositor(scene):
