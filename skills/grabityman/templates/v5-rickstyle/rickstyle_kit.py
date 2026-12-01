@@ -1,13 +1,11 @@
 """
-GrabityMan V5 (Rickstyle) — Reusable Blender 4.5 3D Character, Shader, Prop, Lighting & Compositor Kit
-Engineered to 100% match viral Blender EEVEE + Grease Pencil stick-character explainers ("Rickstyle"):
-- Oversized snow-white marshmallow head nestled directly on collar (zero skinny neck gap)
-- True parallel-sided Tic-Tac pill-capsule torso with pinch-free cylindrical front UVs & soft 3D sheen
-- Real 3D sculpted silhouette-breaking hair caps (boss_executive, emp_bangs, fluffy_tufts) w/ bold hairline ink
-- Smooth 3-point quadratic NURBS curved rubber-hose arms & legs (zero stiff robotic elbows!)
-- Bold velvety charcoal inverted-hull outlines + OCCLUSION_ONLY Grease Pencil architectural Line Art
-- Live keyframed multi-expression face swapping & natural blinks
-- Blender 4.5-verified ShaderNodeMix RGBA socket indices (6, 7 -> 2) & CompositorNodeGlare inputs!
+GrabityMan V5 (Rickstyle) — 100% Reference-Matched Blender 4.5 Character, Shader, Prop & Compositor Kit
+Forensic 100% parity upgrades from videoplayback_(1/2/3).mp4:
+- True round-chubby snow-white marshmallow head (rx=0.282, ry=0.268, rz=0.270) w/ REAL 3D spherical light roll-off & chin shadow!
+- Tactile 3D Principled BSDF shading (vertical specular pill highlight + soft cool rim wrap + head-on-torso cast shadow!)
+- Sleek flush 3D sculpted hair caps (boss_executive hugs dome smoothly w/ V-part; emp_bangs sleek dark bangs; fluffy_tufts wavy crown)
+- Sleeker delicate curved NURBS rubber-hose limbs (0.018 arms / 0.020 legs, 0.036 mitten hands) contrasting bold 0.022-0.024 body ink!
+- Smooth rounded oval brown leather loafers (zero square sole corners!)
 """
 import math
 from pathlib import Path
@@ -66,16 +64,15 @@ def add_bold_hull(obj, thickness=0.022, apply_scale=True):
 
 def make_rickstyle_mat(
     name, color=(0.9, 0.9, 0.9, 1.0), tex_path=None, uv_scale=1.0,
-    shadow_tint=(0.76, 0.78, 0.88, 1.0), ao_strength=0.0,
-    roughness=0.58, specular=0.28, light_mix=0.55,
+    shadow_tint=(0.66, 0.70, 0.82, 1.0), ao_strength=0.0,
+    roughness=0.46, specular=0.38, light_mix=0.72,
     emit_strength=0.0, alpha=1.0, use_tex_alpha=False,
     flat_unlit=False, pure_lit=False,
 ):
     """
-    Rickstyle Hybrid Soft-3D + Comic-NPR Shader (Blender 4.5):
-    - Principled BSDF -> ShaderToRGB preserves tactile 3D vertical sheen on pill torsos & colored split lighting
-    - NEVER set ao_strength > 0 on objects with Solidify inverted hulls (prevents self-occluded grey blotches!)
-    - Uses surface_render_method='BLENDED' for smooth alpha sunbeams & circular decals.
+    Rickstyle Tactile Soft-3D + Comic-NPR Shader (Blender 4.5):
+    - High real-light blend (light_mix=0.72+) keeps genuine 3D cylindrical specular highlights,
+      soft spherical light roll-off, and real head-on-chest chin cast shadows (exact v3_char_b & v1_close2!)
     """
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -150,12 +147,12 @@ def make_rickstyle_mat(
     else:
         ramp = nt.nodes.new("ShaderNodeValToRGB")
         ramp.color_ramp.interpolation = "EASE"
-        ramp.color_ramp.elements[0].position = 0.05
+        ramp.color_ramp.elements[0].position = 0.06
         ramp.color_ramp.elements[0].color = shadow_tint
-        e_mid = ramp.color_ramp.elements.new(0.38)
+        e_mid = ramp.color_ramp.elements.new(0.44)
         e_mid.color = (0.98, 0.98, 1.0, 1.0)
-        ramp.color_ramp.elements[-1].position = 0.84
-        ramp.color_ramp.elements[-1].color = (1.08, 1.08, 1.06, 1.0)
+        ramp.color_ramp.elements[-1].position = 0.88
+        ramp.color_ramp.elements[-1].color = (1.10, 1.10, 1.08, 1.0)
         nt.links.new(s2r.outputs["Color"], ramp.inputs["Fac"])
         light_term = mix_rgba(nt, "MIX", light_mix, ramp.outputs["Color"], s2r.outputs["Color"])
         shaded = mix_rgba(nt, "MULTIPLY", 1.0, albedo_final, light_term)
@@ -179,8 +176,11 @@ def make_rickstyle_mat(
     return mat
 
 
-def make_multi_face_mat(name, expr_map, default_expr, shadow_tint=(0.82, 0.84, 0.92, 1.0)):
-    """Live Multi-Expression Snow-White Head Material with keyframable CONSTANT switches."""
+def make_multi_face_mat(name, expr_map, default_expr, shadow_tint=(0.74, 0.77, 0.86, 1.0)):
+    """
+    Live Multi-Expression Snow-White Tactile 3D Head Material!
+    Preserves radiant pure-white lit face + soft cool-lavender 3D marshmallow sphere gradient on lower/shadow side!
+    """
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -208,29 +208,31 @@ def make_multi_face_mat(name, expr_map, default_expr, shadow_tint=(0.82, 0.84, 0
         cur_col = mx.outputs[2]
         switch_nodes[ename] = mx
 
+    # Real soft 3D marshmallow ball shading (v3_char_b / v1_close2 tactile gradient!)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.68
+    bsdf.inputs["Roughness"].default_value = 0.56
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+        bsdf.inputs["Specular IOR Level"].default_value = 0.28
     s2r = nt.nodes.new("ShaderNodeShaderToRGB")
     nt.links.new(bsdf.outputs["BSDF"], s2r.inputs["Shader"])
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.interpolation = "EASE"
-    ramp.color_ramp.elements[0].position = 0.04
+    ramp.color_ramp.elements[0].position = 0.08
     ramp.color_ramp.elements[0].color = shadow_tint
-    e_mid = ramp.color_ramp.elements.new(0.32)
-    e_mid.color = (0.99, 0.99, 1.0, 1.0)
-    ramp.color_ramp.elements[-1].position = 0.80
-    ramp.color_ramp.elements[-1].color = (1.07, 1.06, 1.04, 1.0)
+    e_mid = ramp.color_ramp.elements.new(0.46)
+    e_mid.color = (0.98, 0.98, 1.0, 1.0)
+    ramp.color_ramp.elements[-1].position = 0.86
+    ramp.color_ramp.elements[-1].color = (1.08, 1.08, 1.06, 1.0)
     nt.links.new(s2r.outputs["Color"], ramp.inputs["Fac"])
 
-    light_term = mix_rgba(nt, "MIX", 0.36, ramp.outputs["Color"], s2r.outputs["Color"])
+    # 62% real colored EEVEE 3D gradient + 38% bright soft ramp -> juicy tactile 3D white ball!
+    light_term = mix_rgba(nt, "MIX", 0.62, ramp.outputs["Color"], s2r.outputs["Color"])
     shaded = mix_rgba(nt, "MULTIPLY", 1.0, cur_col, light_term)
 
     em_out = nt.nodes.new("ShaderNodeEmission")
-    em_out.inputs["Strength"].default_value = 1.03
+    em_out.inputs["Strength"].default_value = 1.04
     nt.links.new(shaded, em_out.inputs["Color"])
     nt.links.new(em_out.outputs[0], out.inputs["Surface"])
     return mat, switch_nodes
@@ -293,7 +295,7 @@ def add_decal_plane(
     mat = make_rickstyle_mat(
         name + "_mat", tex_path=tex_path, emit_strength=emit,
         use_tex_alpha=use_tex_alpha, flat_unlit=flat_unlit, pure_lit=pure_lit,
-        ao_strength=0.0, roughness=0.85, specular=0.05,
+        ao_strength=0.0, roughness=0.85, specular=0.05, light_mix=0.55,
     )
     pl.data.materials.append(mat)
     pl.lineart.usage = lineart
@@ -308,8 +310,8 @@ def build_rolling_chair(name, loc, rot_z=0.0, short_back=True):
     bpy.context.collection.objects.link(g)
     g.location = loc
     g.rotation_euler = (0, 0, rot_z)
-    dark = make_rickstyle_mat(name + "_dark", (0.20, 0.23, 0.30, 1.0), ao_strength=0.14)
-    cush = make_rickstyle_mat(name + "_cush", (0.40, 0.47, 0.62, 1.0), ao_strength=0.14)
+    dark = make_rickstyle_mat(name + "_dark", (0.20, 0.23, 0.30, 1.0), ao_strength=0.14, light_mix=0.55)
+    cush = make_rickstyle_mat(name + "_cush", (0.40, 0.47, 0.62, 1.0), ao_strength=0.14, light_mix=0.55)
     add_cyl(name + "_stem", (0, 0, 0.22), 0.04, 0.38, dark, parent=g)
     for k in range(5):
         a = k * (math.pi * 2 / 5)
@@ -331,12 +333,12 @@ def build_bookshelf(name, loc, rot_z=0.0):
     bpy.context.collection.objects.link(g)
     g.location = loc
     g.rotation_euler = (0, 0, rot_z)
-    metal = make_rickstyle_mat(name + "_metal", (0.46, 0.52, 0.66, 1.0), ao_strength=0.14)
+    metal = make_rickstyle_mat(name + "_metal", (0.46, 0.52, 0.66, 1.0), ao_strength=0.14, light_mix=0.55)
     for sx in (-0.58, 0.58):
         for sy in (-0.20, 0.20):
             add_box(f"{name}_p{sx}{sy}", (sx, sy, 0.85), (0.05, 0.05, 1.70), metal, parent=g)
     cols = [(0.92, 0.24, 0.30, 1), (0.98, 0.72, 0.14, 1), (0.18, 0.74, 0.46, 1), (0.24, 0.52, 0.96, 1), (0.74, 0.28, 0.90, 1)]
-    bmats = [make_rickstyle_mat(f"{name}_b{i}", c, ao_strength=0.14) for i, c in enumerate(cols)]
+    bmats = [make_rickstyle_mat(f"{name}_b{i}", c, ao_strength=0.14, light_mix=0.55) for i, c in enumerate(cols)]
     for sh_i, z in enumerate((0.20, 0.74, 1.28, 1.68)):
         add_box(f"{name}_s{sh_i}", (0, 0, z), (1.20, 0.44, 0.05), metal, parent=g)
         if sh_i < 2:
@@ -348,15 +350,15 @@ def build_bookshelf(name, loc, rot_z=0.0):
 
 
 # ============================================================
-# TRUE RICKSTYLE CHARACTER GEOMETRY & RIG
+# TRUE 100% RICKSTYLE CHARACTER GEOMETRY & RIG
 # ============================================================
-def build_pill_capsule_obj(name, rx=0.212, ry=0.175, cyl_h=0.22, z_bottom=0.0, mat=None, parent=None):
-    """True Tic-Tac pill-capsule torso mesh (parallel vertical sides + hemispherical caps + pinch-free UVs)."""
+def build_pill_capsule_obj(name, rx=0.195, ry=0.168, cyl_h=0.25, z_bottom=0.0, mat=None, parent=None):
+    """Sleek true Tic-Tac pill-capsule torso mesh (parallel vertical sides + smooth caps + pinch-free front UVs)."""
     mesh = bpy.data.meshes.new(name + "_mesh")
     bm = bmesh.new()
     segs = 36
     cap_rings = 8
-    r_cap = rx * 0.94
+    r_cap = rx * 0.92
     total_h = cyl_h + 2.0 * r_cap
 
     profile = []
@@ -428,8 +430,10 @@ def build_pill_capsule_obj(name, rx=0.212, ry=0.175, cyl_h=0.22, z_bottom=0.0, m
 
 def build_3d_sculpted_hair(name, style, head_rx, head_ry, head_rz, hair_mat, parent):
     """
-    Real 3D sculpted silhouette-breaking Rickstyle hair cap fitted directly to the head ellipsoid!
-    Styles: 'boss_executive', 'emp_bangs', 'fluffy_tufts', 'none'.
+    Sleek 100% Reference-Accurate 3D Sculpted Hair Cap:
+    - 'boss_executive': hugs round head dome smoothly (1.024 -> ONE continuous round silhouette like v1_close2!) w/ crisp side-part V-notch!
+    - 'emp_bangs': hugs crown sleekly (1.028) w/ gentle side-lock flare (1.052) matching v1_char_b & v1_close1 (zero puffy beehive!)
+    - 'fluffy_tufts': scalloped wavy crown puffs breaking round silhouette (exact v3_char_b yellow guy!)
     """
     if style == "none":
         return None
@@ -442,21 +446,23 @@ def build_3d_sculpted_hair(name, style, head_rx, head_ry, head_rz, hair_mat, par
         front_w = math.cos(th)
         side_w = abs(math.sin(th))
         if style == "boss_executive":
-            phi = 0.56 * math.pi - 0.21 * math.pi * max(0.0, front_w)
-            part_dip = -0.115 * math.exp(-((th + 0.36) / 0.16) ** 2)
-            swoop = 0.045 * math.sin((th + 0.36) * 2.2) * max(0.0, front_w)
+            # Sleek flush executive dome (exact v1_close2 & v1_char_c!)
+            phi = 0.54 * math.pi - 0.21 * math.pi * max(0.0, front_w)
+            part_dip = -0.105 * math.exp(-((th + 0.36) / 0.14) ** 2)
+            swoop = 0.042 * math.sin((th + 0.36) * 2.1) * max(0.0, front_w)
             phi += part_dip + swoop
-            return phi, 1.055 + 0.018 * side_w
+            return phi, 1.022 + 0.008 * side_w
         elif style == "emp_bangs":
-            phi = 0.58 * math.pi - 0.19 * math.pi * max(0.0, front_w)
-            phi += 0.024 * math.sin(th * 5.0 + 0.6) * max(0.0, front_w)
-            return phi, 1.072 + 0.055 * (side_w ** 1.3) + 0.025 * max(0.0, front_w)
-        else:  # fluffy_tufts
-            phi = 0.56 * math.pi - 0.18 * math.pi * max(0.0, front_w)
-            phi += 0.055 * math.cos(th * 7.0) * max(0.0, front_w)
-            return phi, 1.095 + 0.045 * abs(math.sin(th * 3.5))
+            # Sleek dark rounded bangs hugging head cleanly w/ subtle temple lock taper (exact v1_char_b & v1_close1!)
+            phi = 0.56 * math.pi - 0.19 * math.pi * max(0.0, front_w)
+            phi += 0.014 * math.sin(th * 5.0 + 0.4) * max(0.0, front_w)
+            return phi, 1.030 + 0.026 * (side_w ** 1.4) + 0.012 * max(0.0, front_w)
+        else:  # fluffy_tufts (v3_char_b!)
+            phi = 0.55 * math.pi - 0.18 * math.pi * max(0.0, front_w)
+            phi += 0.052 * math.cos(th * 7.0) * max(0.0, front_w)
+            return phi, 1.078 + 0.036 * abs(math.sin(th * 3.5))
 
-    crown_h = 1.095 if style == "fluffy_tufts" else (1.075 if style == "emp_bangs" else 1.052)
+    crown_h = 1.082 if style == "fluffy_tufts" else (1.032 if style == "emp_bangs" else 1.024)
     v_crown = bm.verts.new((0.0, 0.0, head_rz * crown_h))
 
     outer_rings = []
@@ -469,7 +475,7 @@ def build_3d_sculpted_hair(name, style, head_rx, head_ry, head_rz, hair_mat, par
             phi = frac * phi_max
             puff = crown_h * (1.0 - frac) + bulge_edge * frac
             if style == "fluffy_tufts" and 0.2 < frac < 0.9:
-                puff += 0.025 * math.sin(th * 6.0) * math.sin(frac * math.pi)
+                puff += 0.022 * math.sin(th * 6.0) * math.sin(frac * math.pi)
             x = math.sin(phi) * math.sin(th) * head_rx * puff
             y = -math.sin(phi) * math.cos(th) * head_ry * puff
             z = math.cos(phi) * head_rz * puff
@@ -480,10 +486,10 @@ def build_3d_sculpted_hair(name, style, head_rx, head_ry, head_rz, hair_mat, par
     for s in range(segs):
         th = -math.pi + (s / segs) * math.tau
         phi_max, _ = hairline_profile(th)
-        phi = max(0.15, phi_max - 0.04)
-        x = math.sin(phi) * math.sin(th) * head_rx * 0.965
-        y = -math.sin(phi) * math.cos(th) * head_ry * 0.965
-        z = math.cos(phi) * head_rz * 0.965
+        phi = max(0.15, phi_max - 0.035)
+        x = math.sin(phi) * math.sin(th) * head_rx * 0.972
+        y = -math.sin(phi) * math.cos(th) * head_ry * 0.972
+        z = math.cos(phi) * head_rz * 0.972
         inner_ring.append(bm.verts.new((x, y, z)))
 
     r0 = outer_rings[0]
@@ -524,13 +530,17 @@ def build_3d_sculpted_hair(name, style, head_rx, head_ry, head_rz, hair_mat, par
         p.use_smooth = True
     obj.data.materials.append(hair_mat)
     obj.parent = parent
-    add_bold_hull(obj, thickness=0.019, apply_scale=False)
+    add_bold_hull(obj, thickness=0.020, apply_scale=False)
     return obj
 
 
 class CurvedNoodleLimb:
-    """3-Point Quadratic NURBS Rubber-Hose Curved Limb + Locked Hand/Foot End Effector."""
-    def __init__(self, name, parent, ink_mat, radius=0.024, is_leg=False, foot_style="stick", cuff_mat=None):
+    """
+    Sleek 100% Rickstyle 3-Point Quadratic NURBS Curved Rubber-Hose Limb:
+    - Delicate ink-pen curved tube (0.018 arms / 0.020 legs) contrasting bold body outlines!
+    - Smooth rounded oval brown leather loafers (zero square sole corners!) or sleek teardrop stick feet!
+    """
+    def __init__(self, name, parent, ink_mat, radius=0.018, is_leg=False, foot_style="stick", cuff_mat=None):
         self.is_leg = is_leg
         c = bpy.data.curves.new(name + "_curve", "CURVE")
         c.dimensions = "3D"
@@ -556,35 +566,37 @@ class CurvedNoodleLimb:
 
         if is_leg:
             if foot_style == "loafers":
-                shoe_mat = make_rickstyle_mat(name + "_loaferMat", (0.42, 0.24, 0.12, 1.0), shadow_tint=(0.56, 0.44, 0.36, 1.0))
-                sole_mat = make_rickstyle_mat(name + "_soleMat", (0.16, 0.09, 0.05, 1.0), shadow_tint=(0.45, 0.35, 0.30, 1.0))
-                bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1.0, location=(0, -0.058, -0.015))
+                # Smooth rounded oval brown leather loafers + rounded dark sole (EXACT v1_close1 — zero square edges!)
+                shoe_mat = make_rickstyle_mat(name + "_loaferMat", (0.44, 0.25, 0.12, 1.0), shadow_tint=(0.54, 0.42, 0.34, 1.0))
+                sole_mat = make_rickstyle_mat(name + "_soleMat", (0.18, 0.10, 0.06, 1.0), shadow_tint=(0.42, 0.34, 0.28, 1.0))
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1.0, location=(0, -0.056, -0.010))
                 shoe = bpy.context.active_object
                 shoe.name = name + "_loafer"
-                shoe.scale = (0.068, 0.118, 0.056)
+                shoe.scale = (0.064, 0.114, 0.052)
                 shoe.data.materials.append(shoe_mat)
                 bpy.ops.object.shade_smooth()
                 shoe.parent = self.tip_piv
                 add_bold_hull(shoe, thickness=0.014, apply_scale=True)
 
-                bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, -0.058, -0.048))
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1.0, location=(0, -0.056, -0.044))
                 sole = bpy.context.active_object
                 sole.name = name + "_sole"
-                sole.scale = (0.122, 0.215, 0.028)
+                sole.scale = (0.066, 0.116, 0.018)
                 sole.data.materials.append(sole_mat)
+                bpy.ops.object.shade_smooth()
                 sole.parent = self.tip_piv
                 sole.lineart.usage = "OCCLUSION_ONLY"
             else:
-                bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=1.0, location=(0, -0.052, -0.008))
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=1.0, location=(0, -0.048, -0.006))
                 foot = bpy.context.active_object
                 foot.name = name + "_foot"
-                foot.scale = (0.036, 0.078, 0.028)
+                foot.scale = (0.030, 0.068, 0.022)
                 foot.data.materials.append(ink_mat)
                 bpy.ops.object.shade_smooth()
                 foot.parent = self.tip_piv
                 foot.lineart.usage = "OCCLUSION_ONLY"
         else:
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.044, location=(0, 0, 0))
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.036, location=(0, 0, 0))
             hand = bpy.context.active_object
             hand.name = name + "_hand"
             hand.data.materials.append(ink_mat)
@@ -592,7 +604,7 @@ class CurvedNoodleLimb:
             hand.parent = self.tip_piv
             hand.lineart.usage = "OCCLUSION_ONLY"
             if cuff_mat is not None:
-                bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.036, depth=0.026, location=(0, 0.042, 0.01), rotation=(math.pi / 2, 0, 0))
+                bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.028, depth=0.022, location=(0, 0.034, 0.008), rotation=(math.pi / 2, 0, 0))
                 cuff = bpy.context.active_object
                 cuff.name = name + "_cuff"
                 cuff.data.materials.append(cuff_mat)
@@ -611,12 +623,11 @@ class CurvedNoodleLimb:
 
 class RickstyleCharacter:
     """
-    GrabityMan V5 (Rickstyle) Standard Character Rig:
-    - Compact cute big-headed proportions (~1.58m tall)
-    - True Tic-Tac pill-capsule torso w/ soft 3D sheen + bold charcoal outline
-    - Real 3D sculpted silhouette-breaking hair cap w/ painted strands + black hairline
-    - Smooth 3-point NURBS rubber-hose curved arms & legs
-    - Live expression swapping + squash-stretch root!
+    100% Reference-Matched Rickstyle Character Rig (GrabityMan V5 Standard):
+    - Round chubby snow-white marshmallow head (rx=0.282, rz=0.270) w/ soft 3D lighting gradient & chin shadow
+    - Sleek parallel-sided Tic-Tac pill-capsule torso w/ tactile 3D vertical sheen + bold 0.022 charcoal ink
+    - Flush sleek 3D sculpted hair caps (zero zebra stripes, crisp black hairline contour)
+    - Sleek delicate curved NURBS rubber-hose limbs (0.018 arms / 0.020 legs) + live multi-expression face swaps!
     """
     def __init__(
         self, name, loc, outfit_tex, face_expr_map, default_expr,
@@ -637,24 +648,26 @@ class RickstyleCharacter:
         self.hips.parent = self.root
         self.hips.location = (0, 0, 0.56)
 
-        ink_limb = make_rickstyle_mat(name + "_inkLimb", (0.022, 0.024, 0.032, 1.0), flat_unlit=True)
+        ink_limb = make_rickstyle_mat(name + "_inkLimb", (0.020, 0.022, 0.028, 1.0), flat_unlit=True)
         cuff_mat = make_rickstyle_mat(name + "_goldCuff", (0.98, 0.78, 0.14, 1.0), emit_strength=0.15) if gold_cuff else None
 
+        # 1. SLEEK TRUE TIC-TAC PILL-CAPSULE TORSO w/ tactile 3D sheen + real chin cast shadow!
         torso_mat = make_rickstyle_mat(
             name + "_torsoMat", tex_path=outfit_tex,
-            shadow_tint=(0.56, 0.60, 0.76, 1.0), roughness=0.48, specular=0.38, light_mix=0.66
+            shadow_tint=(0.50, 0.55, 0.72, 1.0), roughness=0.42, specular=0.44, light_mix=0.76
         )
         self.torso, self.torso_h = build_pill_capsule_obj(
-            name + "_torso", rx=0.205, ry=0.172, cyl_h=0.22, z_bottom=0.0, mat=torso_mat, parent=self.hips
+            name + "_torso", rx=0.194, ry=0.166, cyl_h=0.25, z_bottom=0.0, mat=torso_mat, parent=self.hips
         )
         add_bold_hull(self.torso, thickness=0.022, apply_scale=False)
 
+        # 2. TRUE ROUND CHUBBY MARSHMALLOW HEAD nestled seamlessly onto collar!
         self.head_piv = bpy.data.objects.new(name + "_headPiv", None)
         bpy.context.collection.objects.link(self.head_piv)
         self.head_piv.parent = self.hips
-        self.head_piv.location = (0, -0.018, self.torso_h + 0.220)
+        self.head_piv.location = (0, -0.016, self.torso_h + 0.228)
 
-        head_rx, head_ry, head_rz = 0.295, 0.268, 0.252
+        head_rx, head_ry, head_rz = 0.282, 0.268, 0.270  # Near-circular cute marshmallow proportions (exact v1_close2 & v3_char_b!)
         self.head_mat, self.expr_switches = make_multi_face_mat(name + "_headMat", face_expr_map, default_expr)
 
         bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1.0, location=(0, 0, 0), rotation=(0, 0, -math.pi / 2))
@@ -666,25 +679,27 @@ class RickstyleCharacter:
         self.head.parent = self.head_piv
         add_bold_hull(self.head, thickness=0.024, apply_scale=True)
 
+        # 3. SLEEK FLUSH 3D SCULPTED HAIR CAP!
         self.hair = None
         if hair_style != "none" and hair_tex:
             hair_mat = make_rickstyle_mat(
                 name + "_hairMat", tex_path=hair_tex,
-                shadow_tint=(0.66, 0.68, 0.78, 1.0), roughness=0.58, specular=0.26, light_mix=0.45
+                shadow_tint=(0.58, 0.62, 0.74, 1.0), roughness=0.48, specular=0.32, light_mix=0.62
             )
             self.hair = build_3d_sculpted_hair(
                 name + "_hair", hair_style, head_rx, head_ry, head_rz, hair_mat, parent=self.head_piv
             )
 
-        self.l_sh_base = (-0.195, 0.0, self.torso_h - 0.14)
-        self.r_sh_base = ( 0.195, 0.0, self.torso_h - 0.14)
-        self.l_hip_base = (-0.095, 0.0, 0.05)
-        self.r_hip_base = ( 0.095, 0.0, 0.05)
+        # 4. SLEEK DELICATE CURVED NURBS RUBBER-HOSE ARMS & LEGS!
+        self.l_sh_base = (-0.184, 0.0, self.torso_h - 0.14)
+        self.r_sh_base = ( 0.184, 0.0, self.torso_h - 0.14)
+        self.l_hip_base = (-0.088, 0.0, 0.05)
+        self.r_hip_base = ( 0.088, 0.0, 0.05)
 
-        self.l_arm = CurvedNoodleLimb(name + "_lArm", self.hips, ink_limb, radius=0.023, is_leg=False, cuff_mat=cuff_mat)
-        self.r_arm = CurvedNoodleLimb(name + "_rArm", self.hips, ink_limb, radius=0.023, is_leg=False, cuff_mat=cuff_mat)
-        self.l_leg = CurvedNoodleLimb(name + "_lLeg", self.hips, ink_limb, radius=0.025, is_leg=True, foot_style=foot_style)
-        self.r_leg = CurvedNoodleLimb(name + "_rLeg", self.hips, ink_limb, radius=0.025, is_leg=True, foot_style=foot_style)
+        self.l_arm = CurvedNoodleLimb(name + "_lArm", self.hips, ink_limb, radius=0.018, is_leg=False, cuff_mat=cuff_mat)
+        self.r_arm = CurvedNoodleLimb(name + "_rArm", self.hips, ink_limb, radius=0.018, is_leg=False, cuff_mat=cuff_mat)
+        self.l_leg = CurvedNoodleLimb(name + "_lLeg", self.hips, ink_limb, radius=0.020, is_leg=True, foot_style=foot_style)
+        self.r_leg = CurvedNoodleLimb(name + "_rLeg", self.hips, ink_limb, radius=0.020, is_leg=True, foot_style=foot_style)
         self.kf_pose(0)
 
     def kf_expr(self, frame, expr_name):
@@ -719,10 +734,10 @@ class RickstyleCharacter:
         self.head_piv.rotation_euler = head_rot
         self.head_piv.keyframe_insert("rotation_euler", frame=frame)
 
-        la = l_arm if l_arm is not None else ((-0.34, -0.04, 0.28), (-0.28, -0.10, 0.08))
-        ra = r_arm if r_arm is not None else (( 0.34, -0.04, 0.28), ( 0.28, -0.10, 0.08))
-        ll = l_leg if l_leg is not None else ((-0.12, -0.04, -0.26), (-0.11, -0.02, -0.54))
-        rl = r_leg if r_leg is not None else (( 0.12, -0.04, -0.26), ( 0.11, -0.02, -0.54))
+        la = l_arm if l_arm is not None else ((-0.32, -0.04, 0.28), (-0.25, -0.10, 0.08))
+        ra = r_arm if r_arm is not None else (( 0.32, -0.04, 0.28), ( 0.25, -0.10, 0.08))
+        ll = l_leg if l_leg is not None else ((-0.10, -0.04, -0.26), (-0.10, -0.02, -0.54))
+        rl = r_leg if r_leg is not None else (( 0.10, -0.04, -0.26), ( 0.10, -0.02, -0.54))
 
         self.l_arm.kf(frame, self.l_sh_base, la[0], la[1])
         self.r_arm.kf(frame, self.r_sh_base, ra[0], ra[1])
@@ -731,7 +746,6 @@ class RickstyleCharacter:
 
 
 def setup_rickstyle_compositor(scene):
-    """Blender 4.5 Compositor Beauty Stack (soft Fog Glow bloom + crisp comic grade)."""
     scene.use_nodes = True
     nt = scene.node_tree
     nt.nodes.clear()
@@ -756,7 +770,6 @@ def setup_rickstyle_compositor(scene):
 
 
 def setup_rickstyle_lineart(radius=0.0068, boil=True):
-    """Blender 4.5 native Grease Pencil v3 Line Art + subtle hand-drawn boil on architecture/props."""
     bpy.ops.object.grease_pencil_add(type="LINEART_SCENE")
     gp = bpy.context.active_object
     gp.name = "RickstyleLineArt"
@@ -778,7 +791,6 @@ def setup_rickstyle_lineart(radius=0.0068, boil=True):
 
 
 def setup_camera_rig(scene, start_pos=(0.6, -2.5, 1.7), start_target=(0.0, 1.2, 1.1), lens=30):
-    """Creates a Track-To camera + target empty pair with clean cut-snapping helper."""
     bpy.ops.object.camera_add(location=start_pos)
     cam = bpy.context.active_object
     scene.camera = cam
@@ -794,7 +806,6 @@ def setup_camera_rig(scene, start_pos=(0.6, -2.5, 1.7), start_target=(0.0, 1.2, 
 
 
 def snap_camera_cuts(cam, tgt, cut_end_frames):
-    """Forces CONSTANT interpolation on exact cut-boundary end frames so cameras teleport cleanly with zero whip blur."""
     cut_set = set(int(f) for f in cut_end_frames)
     for obj_kf in (cam, tgt):
         if obj_kf.animation_data and obj_kf.animation_data.action:

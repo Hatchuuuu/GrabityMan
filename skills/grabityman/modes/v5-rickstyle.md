@@ -42,11 +42,24 @@ Use whenever the user asks for **`V5`**, **`rickstyle`**, or viral Blender 3D st
 
 ---
 
-## 2. Non-Negotiable Rickstyle Character & Blender 4.5 Technical Laws
-1. **Proportions (`RickstyleCharacter`):** Compact cute big-headed ratio (~1.58m tall): oversized snow-white oblate head (`0.59m × 0.52m`) nestled directly onto collar (`head_piv.y = -0.018` so bold chin outline runs continuously over the collar — zero skinny neck gap!), true parallel-sided Tic-Tac pill-capsule torso (`build_pill_capsule_obj`), and springy `0.56m` curved noodle legs (never tall stiff stilts!).
-2. **3D Sculpted Hair (`build_3d_sculpted_hair`):** Fitted directly to the head ellipsoid with tucked inner rim (never floating!), flared 3D silhouette break, painted strand streaks, and bold black hairline edge (`v=0` border).
-3. **Curved Rubber-Hose Limbs (`CurvedNoodleLimb`):** ALWAYS 3-point quadratic `NURBS` curves (`order_u = 3`, `use_endpoint_u = True`, `bevel_depth = 0.023–0.025`, `use_fill_caps = True`) — NEVER stiff straight 2-cylinder V-elbows! Use `foot_style="stick"` when walking and `foot_style="loafers"` (brown outlined leather shoes) for feet-up close-ups.
-4. **Blender 4.5 Shader & Line Art Pitfalls (MANDATORY!):**
+## 2. Non-Negotiable 100% Rickstyle Character & Blender 4.5 Technical Laws
+1. **Proportions & Head (`RickstyleCharacter`):** Compact cute big-headed ratio (~1.58m tall): **true round chubby snow-white marshmallow head** (`rx=0.282, ry=0.268, rz=0.270` — near-circular, NOT squashed flat!) nestled directly onto the collar (`head_piv.y = -0.016` so the bold `0.024` charcoal chin outline runs continuously over the collar — zero skinny neck gap!), sleek parallel-sided Tic-Tac pill-capsule torso (`rx=0.194, cyl_h=0.25`, `0.022` outline), and springy `0.56m` curved noodle legs (never tall stiff stilts!).
+2. **Sleek Flush 3D Sculpted Hair (`build_3d_sculpted_hair`):** Fitted flush onto the head ellipsoid with a tucked inner rim (`0.972`, never floating!), bold black bangs hairline edge (`v=0` border), and **soft Gaussian-blurred brushed highlight sheen — NEVER sharp zebra stripes!**
+   - `boss_executive`: hugs the round dome smoothly (`1.024`) with crisp dark side-part V-notch + vertical part line extending up to crown.
+   - `emp_bangs`: sleek rich dark bangs (`1.030`) with subtle temple lock taper (no puffy beehive!).
+   - `fluffy_tufts`: scalloped wavy bangs breaking the silhouette (`1.082`).
+3. **100% Round-Cap Marker Faces (`rickstyle_textures.py`):**
+   - ALWAYS draw curved eyes, brows, and smiles using `_smooth_arc` (polyline + circular endcaps — **NEVER raw `PIL.arc`**, which leaves flat square-chopped tips!).
+   - **Clean snow-white faces:** NO heavy pink clown-blush circles on `boss_grin` or standard faces (use only delicate blurred warm tint on sunbathing/chill presets!).
+   - **Signature expressions:** `boss_grin_teeth` (close-set round-capped `^ ^` arches + compact `4×2` clenched teeth box), `worried_sweat` (close-set touching oval eyes + pinpoint pupils + simple cute `⌒` frown + small hairline cyan sweat drop), `half_lid_smug`/`half_lid_annoyed` (flat-top half-circle eyes + thick caterpillar brows), `shades_chill`, `shocked_wide`, and `blink`.
+4. **Tactile 3D Soft-Gradient Shading (`make_rickstyle_mat` / `make_multi_face_mat`):**
+   - Blend **`62%–76%` real `Principled BSDF -> ShaderToRGB` lighting** (`roughness=0.42–0.56`, `specular=0.28–0.44`) with a soft bright ramp so white heads have a genuine 3D marshmallow sphere gradient and pill torsos show a vertical specular highlight + soft chin cast shadow (never flat washed-out 2D fills!).
+   - Keep suit lapel creases & shirt collars **sleek and delicate** (`width=9–12` at 2× resolution), tucked cleanly to `y=0` under the chin.
+5. **Sleek Curved NURBS Rubber-Hose Limbs & Asymmetric Posing (`CurvedNoodleLimb`):**
+   - ALWAYS 3-point quadratic `NURBS` curves (`order_u = 3`, `use_endpoint_u = True`, `use_fill_caps = True`) with **sleek delicate thickness (`0.018` arms / `0.020` legs, `0.036` mitten hands)** contrasting the bold `0.022–0.024` head/body outlines! NEVER stiff straight 2-cylinder V-elbows!
+   - **Asymmetric Posing Rule:** NEVER mirror left and right arms into stiff teapot handles! Pair one tucked/relaxed arm with an active gesturing arm, tilted head (`±6°–10°`), and subtle torso lean + bounce squash-stretch.
+   - Use `foot_style="stick"` while standing/walking and `foot_style="loafers"` (**smooth rounded oval brown leather loafers + rounded dark oval soles — zero square corners!**) for feet-up desk shots, always with a mid-arc knee-lift keyframe over the desk edge.
+6. **Blender 4.5 Shader & Line Art Pitfalls (MANDATORY!):**
    - **`ShaderNodeMix` (`data_type='RGBA'`):** ALWAYS link exact socket indices **`inputs[0]` (Fac), `inputs[6]` (A), `inputs[7]` (B), `outputs[2]` (Result)** — `inputs["A"]` hits the float socket and corrupts colors!
    - **ZERO `ShaderNodeAmbientOcclusion` on Inverted-Hull (`Solidify`) Characters:** AO rays hit the 2cm Solidify shell and create grey cow-spots on faces! Use `ao_strength = 0.0` on characters, `0.12–0.16` on architecture only.
    - **Apply Scale BEFORE `Solidify` (`add_bold_hull(..., apply_scale=True)`):** Guarantees thick uniform charcoal outlines (`0.022–0.024`) on spheres & capsules.
