@@ -38,7 +38,11 @@ All modules live in `./lib/` after `scaffold_project.py`. Always register `windo
 - `const c3d = createFlatCharacterIn3D({ resolution:1024, heightWorld:2.35, castShadow:true })` → `{ root, mesh, contactDisc, stage2d, texture, update(drawFnOrOpts, camera) }`
 - `addSunbeamShafts(scene, { count:3, color:0xffe6a8, opacity:0.14, origin:[-2.1,3.1,-1.6], angleZ:-0.46 })`
 
-## 6. `captions_hud.js` & `audio/timeline_data.js`
+## 6. `captions_hud.js`, `cinematic_fx_v2.js` & `audio/timeline_data.js`
 - `const ui = createOverlayUI(container, { format:"9:16"|"16:9", captionStyle:"viral_clean"|"box", wordsPerBeat, speakers })` *(defaults to `"viral_clean"` on ALL modes & formats — bold white + thick black outline, zero box: **1 word only** on `9:16`, **1–2 words** on `16:9`)*
   - `ui.setSubtitle(line, t, words)` · `ui.setHudBadge(label, value, alpha, urgent)` · `ui.setChapter(act, title, alpha)` · `ui.setFadeBlack(a)` · `ui.setFlash(a, hex)`
+- **`cinematic_fx_v2.js` (`flat_toon_v2` post-production & motion graphics):**
+  - `const fx = createCinematicFX(rootEl, { format:"9:16"|"16:9", stageEl })`
+  - `fx.clear()` · `fx.drawSunAtmosphere(t, { x, y, strength, particles })` · `fx.applyTransitions(t, [{ time, dur, type:"whip_left"|"whip_right"|"whip_up"|"zoom_blur"|"light_sweep"|"graphic_wipe"|"glitch"|"impact_flash" }], shake)`
+  - `fx.drawLocationTag(t, s, e, { kicker, title, accent })` · `fx.drawAnimatedMapCard(t, s, e, { title, pinLabel, x, y })` · `fx.drawCalloutArrow(t, s, e, { label, sublabel, boxX, boxY, targetX, targetY, bg })` · `fx.drawComicBurst(t, s, e, { text, x, y, fill })` · `fx.drawStatCounter(t, s, e, { label, fromVal, toVal, suffix, x, y })`
 - **Audio sync (zero JSON paste!):** `import { TIMELINE, sampleTimeline } from "./audio/timeline_data.js";` → `const { line, viseme } = sampleTimeline(t);`
