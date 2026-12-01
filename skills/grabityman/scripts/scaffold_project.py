@@ -23,6 +23,8 @@ MODE_STARTERS = {
     "v2": "v2-cinema-3d",
     "v3": "v3-flat-hybrid",
     "v4": "v3-flat-hybrid",  # V4 adapts dynamically after reference dissection; starts with hybrid 2D+3D engine ready!
+    "v5": "v5-rickstyle",
+    "rickstyle": "v5-rickstyle",
 }
 
 
@@ -40,7 +42,7 @@ def resolve_home(explicit: str = None) -> Path:
 
 def main():
     parser = argparse.ArgumentParser(description="Scaffold a ready-to-render GrabityMan video project in <1 second.")
-    parser.add_argument("--mode", required=True, choices=["v1", "v2", "v3", "v4"], help="Studio mode (v1/v2/v3/v4)")
+    parser.add_argument("--mode", required=True, choices=["v1", "v2", "v3", "v4", "v5", "rickstyle"], help="Studio mode (v1/v2/v3/v4/v5/rickstyle)")
     parser.add_argument("--format", default="9:16", choices=["9:16", "16:9"], help="Video format (9:16 Short or 16:9 Long)")
     parser.add_argument("--out", required=True, help="Target project directory to create")
     parser.add_argument("--title", default="GrabityMan Studio Project", help="Composition title")
@@ -48,6 +50,22 @@ def main():
     args = parser.parse_args()
 
     out_dir = Path(args.out).expanduser().resolve()
+    w, h = (1080, 1920) if args.format == "9:16" else (1920, 1080)
+
+    # V5 Rickstyle (Blender 4.5 EEVEE + Grease Pencil + NURBS Rubber-Hose 3D pipeline)
+    if args.mode in ("v5", "rickstyle"):
+        for d in (out_dir, out_dir / "audio", out_dir / "textures", out_dir / "frames", out_dir / "output"):
+            d.mkdir(parents=True, exist_ok=True)
+        v5_dir = TEMPLATES_DIR / "v5-rickstyle"
+        for py_name in ("rickstyle_kit.py", "rickstyle_textures.py"):
+            shutil.copy2(v5_dir / py_name, out_dir / py_name)
+        scene_src = (v5_dir / "scene_rickstyle.py").read_text(encoding="utf-8")
+        scene_src = scene_src.replace("__WIDTH__", str(w)).replace("__HEIGHT__", str(h)).replace("__FORMAT__", args.format)
+        (out_dir / "scene_rickstyle.py").write_text(scene_src, encoding="utf-8")
+        print(f"Scaffolded V5 RICKSTYLE ({args.format}, {w}x{h}) Blender 4.5 project -> {out_dir}")
+        print("Modules copied : rickstyle_kit.py, rickstyle_textures.py, scene_rickstyle.py")
+        return
+
     lib_dir = out_dir / "lib"
     for d in (out_dir, lib_dir, out_dir / "audio", out_dir / "output"):
         d.mkdir(parents=True, exist_ok=True)

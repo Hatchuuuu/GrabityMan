@@ -34,6 +34,26 @@ def cmd_version(exe: str, args=None) -> str:
         return "found"
 
 
+def find_blender() -> str:
+    env_b = os.environ.get("BLENDER_BIN")
+    if env_b and Path(env_b).exists():
+        return str(Path(env_b).resolve())
+    w = shutil.which("blender")
+    if w:
+        return w
+    if platform.system() == "Windows":
+        base = Path(r"C:\Program Files\Blender Foundation")
+        if base.exists():
+            hits = sorted(base.glob("Blender */blender.exe"), reverse=True)
+            if hits:
+                return str(hits[0])
+    elif platform.system() == "Darwin":
+        p = Path("/Applications/Blender.app/Contents/MacOS/Blender")
+        if p.exists():
+            return str(p)
+    return ""
+
+
 def find_rhubarb(home: Path) -> str:
     exe_name = "rhubarb.exe" if platform.system() == "Windows" else "rhubarb"
     candidates = list((home / "tools" / "rhubarb").rglob(exe_name)) if (home / "tools" / "rhubarb").exists() else []
@@ -96,6 +116,15 @@ def check_environment(home: Path) -> dict:
 
     ffmpeg_ver = cmd_version("ffmpeg", ["-version"])
     node_ver = cmd_version("node", ["--version"])
+    blender_bin = find_blender()
+    blender_ver = ""
+    if blender_bin:
+        try:
+            br = subprocess.run([blender_bin, "--version"], capture_output=True, text=True, timeout=8)
+            lines = (br.stdout or "").strip().splitlines()
+            blender_ver = lines[0] if lines else blender_bin
+        except Exception:
+            blender_ver = blender_bin
 
     lite_ready = bool(
         ffmpeg_ver
@@ -135,6 +164,7 @@ def check_environment(home: Path) -> dict:
             "python": platform.python_version(),
             "node": node_ver,
             "ffmpeg": ffmpeg_ver,
+            "blender": blender_ver,
             "gpu": py_probe["gpu"],
             "cuda": py_probe["cuda"],
             "vram_gb": py_probe["vram_gb"],
@@ -143,6 +173,7 @@ def check_environment(home: Path) -> dict:
             "venv": str(venv_py) if venv_py else "",
             "hyperframes": hf_bin.exists(),
             "three_js": three_mod.exists() and three_core.exists(),
+            "blender_v5_rickstyle": bool(blender_bin),
             "rhubarb": bool(rhubarb),
             "kokoro_weights": kokoro_onnx.exists() and kokoro_voices.exists(),
             "qwen_customvoice_weights": qwen_custom.exists() and any(qwen_custom.glob("*.safetensors")),

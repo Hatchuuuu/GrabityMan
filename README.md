@@ -23,7 +23,7 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 <br />
 
-## 4 Studio Modes — Short-Form (9:16) & Long-Form (16:9)
+## 5 Studio Modes — Short-Form (9:16) & Long-Form (16:9)
 
 <div align="center">
   <img src="./assets/gm-modes-v4.png" alt="GrabityMan 4 Studio Modes — V1 Comic-Pop 3D, V2 Cinema 3D, V3 Flat-Toon Hybrid 2.5D, and V4 100% Reference Clone" width="100%" />
@@ -43,7 +43,7 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 
 | Feature | What You Get Out of the Box |
 |---|---|
-| **4 Dedicated Studio Modes (`V1–V4`)** | Switch cleanly between **V1 Comic-Pop 3D**, **V2 Cinema 3D**, **V3 Flat-Toon Hybrid 2.5D** (flat stick-cartoon cast inside sunlit 3D worlds), or **V4 Reference Clone** — zero accidental style bleed. |
+| **5 Dedicated Studio Modes (`V1–V5`)** | Switch cleanly between **V1 Comic-Pop 3D**, **V2 Cinema 3D**, **V3 Flat-Toon Hybrid 2.5D**, **V4 Reference Clone**, or **V5 Rickstyle** (native Blender 4.5 EEVEE + Grease Pencil 3D stick-character explainers w/ 3D sculpted hair, Tic-Tac pill torsos & curved NURBS rubber-hose limbs) — zero accidental style bleed. |
 | **100% Reference Image & Video Cloning (`V4`)** | Drop any character drawing, character sheet, or reference clip — GrabityMan automatically dissects its **character 360° views, lighting, surroundings, cut rhythm, captions, and voiceover energy** and builds a 100% original story in that exact style. |
 | **360° Flat Character Motion & Emotion Marks** | Smooth `0° → 360°` turnarounds (front, 3/4, side profile, back view), natural walking, running, sitting on real 3D stools/benches, auto-blinking, and 8 pop-in cartoon emotion marks (`!`, `?`, sweat drops, hearts, anger vein, lightbulb, sparkles, `ZZZ`). |
 | **Turbo Parallel & Quota-Saver Engine** | Instant project scaffolding, multi-core parallel audio/lip-sync, smart incremental caching, and an ultra-low-token studio architecture — **produces up to 4×–6× more videos on the same quota at maximum speed with zero quality loss**. |
@@ -71,6 +71,7 @@ Once installed, **you never need to type "use GrabityMan"**. Just describe your 
 - **V2 Cinema 3D Episode (16:9):** *"Create a 5-minute V2 3D animated-film mystery on a rainy midnight street with glowing neon signs, expressive narration, and a YouTube thumbnail."*
 - **V3 Flat-Toon Hybrid Short (9:16):** *"Make a 50-second V3 flat stick-cartoon video inside a sunlit 3D chemistry lab where a potion goes wrong — 360° panic spin, sitting punchline, clean outlined captions."*
 - **V4 Reference Clone (Attach Any Pic or Clip):** *"Use this character image and match the exact style of this reference video to tell an original 60-second comedy story."*
+- **V5 Rickstyle (Blender 4.5 3D Explainer):** *"Use V5 rickstyle and make a 60-second Short about why office thermostats are fake — bold outlines, rubber-hose acting, split lighting, and viral captions."*
 
 <br />
 

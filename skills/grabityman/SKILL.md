@@ -7,12 +7,12 @@ description: >-
   GrabityMan. Also use to install, update, or match a reference image/video.
 ---
 
-# GrabityMan — 4-Mode Turbo Animation Studio (`9:16` & `16:9`)
+# GrabityMan — 5-Mode Turbo Animation Studio (`9:16` & `16:9`)
 
 ## Ultra-Lean Token & Turbo Speed Rules (ZERO Quality Loss!)
-1. **Read ONLY 2 docs per video:** Load `modes/<active>.md` (~400 tok) + [references/engine-api.md](references/engine-api.md) (~900 tok). **NEVER read full `templates/engine/*.js` files** just to check parameters!
+1. **Read ONLY 2 docs per video:** Load `modes/<active>.md` (~400 tok) + [references/engine-api.md](references/engine-api.md) (~900 tok; skip `engine-api.md` in `V5 rickstyle`, which uses `modes/v5-rickstyle.md` + `rickstyle_kit.py`!). **NEVER read full `templates/engine/*.js` files** just to check parameters!
 2. **Import Timelines — Never Paste JSON:** `audio_pipeline.py` auto-generates `audio/timeline_data.js` (`export const TIMELINE, sampleTimeline`). Import it in 1 line in `index.html` (saves 3k–24k tokens on visemes/word timings).
-3. **Quiet Studio Runner (`scripts/render_video.py`):** ALWAYS run `check`, `snapshot`, and `render` via `python scripts/render_video.py` (prints 6-line summary instead of 20 KB of raw CLI trace spam!).
+3. **Quiet Studio Runner (`scripts/render_video.py` / `scripts/render_rickstyle.py`):** ALWAYS run `check`/`lookdev`, `snapshot`, and `render` via `scripts/render_video.py` (V1–V4) or `scripts/render_rickstyle.py` (V5 `rickstyle`) so logs stay compact.
 4. **0.4s Scaffold & Parallel Audio Cache:** Always use `scaffold_project.py` + cached multi-core `audio_pipeline.py`. Keep `dofEnabled: false` unless a hero close-up needs DOF.
 5. **Lean Chat / Rich Creation:** Keep Phases 1–6 chat updates to 1–2 lines. Keep Gate 0 warm & reassuring. **NEVER compress** creative writing in `script.json` (dialogue, acting `instruct`), world props, foley SFX, or `image-generator` thumbnail prompts.
 
@@ -28,13 +28,14 @@ description: >-
 
 ---
 
-## Gate 1: 4-Mode Router (Auto-Selects `V4` on Upload!)
+## Gate 1: 5-Mode Router (Auto-Selects `V4` on Upload, `V5` on "rickstyle" / "v5"!)
 | Mode | Style (`9:16` Short & `16:9` Long) | Active Playbook |
 |---|---|---|
 | **`V1` Comic-Pop 3D** | Bold ink outlines, vivid comic rooms & cast, fastest renders | [modes/v1-comic-3d.md](modes/v1-comic-3d.md) |
 | **`V2` Cinema 3D** | Soft animated-film lighting, sculpted hair/hoodies, neon/rain/HUD | [modes/v2-cinema-3d.md](modes/v2-cinema-3d.md) |
 | **`V3` Flat-Toon Hybrid** | Flat 2D stick-cartoon cast (`flat_toon`, 360°, sitting, marks) in sunlit 3D worlds + `viral_clean` captions | [modes/v3-flat-hybrid.md](modes/v3-flat-hybrid.md) |
 | **`V4` Reference Clone** | **AUTO-SELECTED** when user sends ANY character image/sheet or video clip (`scripts/analyze_reference.py`) | [modes/v4-reference-clone.md](modes/v4-reference-clone.md) |
+| **`V5` Rickstyle (Blender 4.5)** | Viral Blender EEVEE + Grease Pencil 3D stick-character explainers (3D sculpted hair, Tic-Tac pill torsos, curved NURBS rubber-hose limbs, moody split lighting & sunbeams) | [modes/v5-rickstyle.md](modes/v5-rickstyle.md) |
 
 - If user gives only a topic (no image/video), pitch a tight 4-line plan (original hook + twist, recommended mode + `9:16`/`16:9`, swappable cast) so they can reply **"go"** or tweak in 1 line.
 - Load specialized playbooks ONLY if needed: [format-blueprints.md](references/format-blueprints.md), [audio-and-voice-pipeline.md](references/audio-and-voice-pipeline.md), [character-archetypes.md](references/character-archetypes.md), [flat-2d-reference-matching.md](references/flat-2d-reference-matching.md), [world-and-cinematography.md](references/world-and-cinematography.md), [design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md).
@@ -42,25 +43,24 @@ description: >-
 ---
 
 ## 6-Phase Turbo Production Workflow
-1. **Mode & Script (`script.json`):** Lock mode (`V1–V4`; run `analyze_reference.py` first if `V4`), original plot, expressive acting `instruct` cues, cuts (`20–28+` Short / `120–220+` Long), and dense foley SFX (`40–60+` Short / `200–350+` Long).
+1. **Mode & Script (`script.json`):** Lock mode (`V1–V5`; run `analyze_reference.py` first if `V4`), original plot, expressive acting `instruct` cues, cuts (`20–28+` Short / `120–220+` Long), and dense foley SFX (`40–60+` Short / `200–350+` Long).
 2. **Parallel Audio Master:** Run `audio_pipeline.py --script script.json --out-dir audio` (auto-creates `audio_master.wav`, `audio_timeline.json`, and `audio/timeline_data.js` at `-16.8 LUFS`). Audition opening WAV via `read_file`.
-3. **Scaffold & Build:** Run `python scripts/scaffold_project.py --mode <v1|v2|v3|v4> --format <9:16|16:9> --out <dir>`. Use `references/engine-api.md`, import `{ TIMELINE, sampleTimeline }` from `./audio/timeline_data.js`, dress rich surroundings, register `window.__timelines[id]` + `registerScene`. (In `V3`/`V4` flat references, inspect `drawTurnaround` first.)
-4. **Quiet Check & Snapshot QA (Sequential):**
-   ```bash
-   python scripts/render_video.py --dir <dir> --action check_and_snapshot --at <cut_midpoints>
-   ```
-   Confirm `0` errors and inspect `contact-sheet.jpg` via `read_file`.
+3. **Scaffold & Build:** Run `python scripts/scaffold_project.py --mode <v1|v2|v3|v4|v5> --format <9:16|16:9> --out <dir>`.
+   - **V1–V4 (Three.js/HyperFrames):** Use `references/engine-api.md`, import `{ TIMELINE, sampleTimeline }` from `./audio/timeline_data.js`, dress rich surroundings, register `window.__timelines[id]` + `registerScene`.
+   - **V5 `rickstyle` (Blender 4.5):** Follow [modes/v5-rickstyle.md](modes/v5-rickstyle.md) — customize `scene_rickstyle.py` using `rickstyle_kit.py` + `rickstyle_textures.py` (3D sculpted hair, pill torsos, NURBS rubber-hose limbs, live expressions, split lighting/sunbeams).
+4. **Quiet Check & Snapshot / Lookdev QA (Sequential):**
+   - **V1–V4:** `python scripts/render_video.py --dir <dir> --action check_and_snapshot --at <cut_midpoints>` -> inspect `contact-sheet.jpg`.
+   - **V5 `rickstyle`:** `python scripts/render_rickstyle.py --dir <dir> --action lookdev --frames <cut_midpoints>` -> inspect `.gm_logs/lookdev_sheet.jpg`.
 5. **Full HD Render & QA Gate (1 Command):**
-   ```bash
-   python scripts/render_video.py --dir <dir> --action render --format <9:16|16:9> --out <dir>/output/final_video.mp4
-   ```
+   - **V1–V4:** `python scripts/render_video.py --dir <dir> --action render --format <9:16|16:9> --out <dir>/output/final_video.mp4`
+   - **V5 `rickstyle`:** `python scripts/render_rickstyle.py --dir <dir> --action render --format <9:16|16:9> --out <dir>/output/final_video.mp4`
    Confirm `ok: true` and inspect the decoded 4×4 `qa_sheet` via `read_file`.
 6. **Impeccable Polish & Viral Painted-3D Thumbnails:** Run `impeccable detect` if installed; generate painted-3D movie-poster thumbnail(s) via `image-generator` (never flat Canvas drawings, never 1 locked template) and inspect via `read_file`.
 
 ---
 
 ## Non-Negotiable Quality Laws
-- **Zero Watermarks / Zero Mode Badges:** NEVER draw corner labels (`V1`–`V4`, `"COMIC-POP 3D"`, `"100% FLAT CLONE"`, `"GrabityMan"`) on official videos (story-native HUDs only).
+- **Zero Watermarks / Zero Mode Badges:** NEVER draw corner labels (`V1`–`V5`, `"COMIC-POP 3D"`, `"RICKSTYLE"`, `"GrabityMan"`) on official videos (story-native HUDs only).
 - **Unified Viral Captions:** Use `captionStyle: "viral_clean"` across ALL modes & formats (bold white + thick black outline, zero box — **1 word only** on `9:16` Shorts, **1–2 words** on `16:9` Long-Form; V4 overrides only if reference differs).
 - **Zero Style Bleed / V4 Fidelity:** Never turn a flat 2D reference into chibi or 3D; honor uploaded reference 100%.
 - **Physical Consistency:** Zero moonwalking (`faceDirection`), head yaw clamped `±37°`, world-space prop aiming, true sitting/sleeping poses, `>= 0.03` surface separation.
