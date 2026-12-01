@@ -35,7 +35,7 @@ description: >-
 | **`V2` Cinema 3D** | Soft animated-film lighting, sculpted hair/hoodies, neon/rain/HUD | [modes/v2-cinema-3d.md](modes/v2-cinema-3d.md) |
 | **`V3` Flat-Toon Hybrid** | Flat 2D stick-cartoon cast (`flat_toon`, 360°, sitting, marks) in sunlit 3D worlds + `viral_clean` captions | [modes/v3-flat-hybrid.md](modes/v3-flat-hybrid.md) |
 | **`V4` Reference Clone** | **AUTO-SELECTED** when user sends ANY character image/sheet or video clip (`scripts/analyze_reference.py`) | [modes/v4-reference-clone.md](modes/v4-reference-clone.md) |
-| **`V5` Rickstyle (Blender 4.5)** | Viral Blender EEVEE + Grease Pencil 3D stick-character explainers (3D sculpted hair, Tic-Tac pill torsos, curved NURBS rubber-hose limbs, moody split lighting & sunbeams) | [modes/v5-rickstyle.md](modes/v5-rickstyle.md) |
+| **`V5` Rickstyle (Blender 4.5)** | Viral Blender EEVEE Next realistic-cartoon PBR + Chibi V2 glow + 2-Bone IK 12-Principles stick-character explainers (3D sculpted hair, Tic-Tac pill torsos, curved NURBS limbs, moody split lighting & sunbeams) | [modes/v5-rickstyle.md](modes/v5-rickstyle.md) |
 
 - If user gives only a topic (no image/video), pitch a tight 4-line plan (original hook + twist, recommended mode + `9:16`/`16:9`, swappable cast) so they can reply **"go"** or tweak in 1 line.
 - Load specialized playbooks ONLY if needed: [format-blueprints.md](references/format-blueprints.md), [audio-and-voice-pipeline.md](references/audio-and-voice-pipeline.md), [character-archetypes.md](references/character-archetypes.md), [flat-2d-reference-matching.md](references/flat-2d-reference-matching.md), [world-and-cinematography.md](references/world-and-cinematography.md), [design-craft-and-thumbnails.md](references/design-craft-and-thumbnails.md).

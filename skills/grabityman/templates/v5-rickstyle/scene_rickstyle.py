@@ -1,6 +1,9 @@
 """
-GrabityMan V5 (Rickstyle) — Starter Blender 4.5 Scene Script (__FORMAT__, __WIDTH__x__HEIGHT__)
-Customize the sets, props, RickstyleCharacter cast, curved NURBS acting, and camera cuts for your story!
+GrabityMan V5 (Rickstyle Pro) — Starter Blender 4.5 Scene Script (__FORMAT__, __WIDTH__x__HEIGHT__)
+Features:
+- 2-Bone Analytical IK (`RickstyleCharacter` w/ separated `pelvis` -> `torso_piv`, zero backwards knees, zero stretched limbs!)
+- Realistic-Yet-Cartooning PBR Surroundings (`make_realistic_cartoon_mat` + `add_textured_plane` + fine `0.0056` Grease Pencil ink)
+- Chibi V2 Surrounding Glowing Effect (`enable_eevee_cinema` raytracing + `setup_rickstyle_compositor(1.18, 0.65, 0.82)` + `add_glow_motes`)
 Run via:
   python <grabityman>/scripts/render_rickstyle.py --dir <project> --action lookdev --frames 15,90,180
   python <grabityman>/scripts/render_rickstyle.py --dir <project> --action render --format __FORMAT__
@@ -16,9 +19,11 @@ PROJ_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJ_DIR))
 from rickstyle_kit import (
     RickstyleCharacter, CurvedNoodleLimb,
-    clear_scene, make_rickstyle_mat, add_box, add_cyl, add_sphere, add_decal_plane,
+    clear_scene, make_rickstyle_mat, make_realistic_cartoon_mat,
+    add_box, add_cyl, add_sphere, add_decal_plane, add_textured_plane, add_glow_motes,
     build_rolling_chair, build_bookshelf,
-    setup_rickstyle_compositor, setup_rickstyle_lineart, setup_camera_rig, snap_camera_cuts,
+    enable_eevee_cinema, setup_rickstyle_compositor, setup_rickstyle_lineart,
+    setup_camera_rig, snap_camera_cuts,
     vol_squash, polish_organic_fcurves,
 )
 
@@ -43,7 +48,7 @@ def main():
     total_frames = load_total_frames(fps)
     clear_scene()
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    enable_eevee_cinema(scene, samples=28)
     scene.render.resolution_x = __WIDTH__
     scene.render.resolution_y = __HEIGHT__
     scene.render.resolution_percentage = 100
@@ -52,59 +57,72 @@ def main():
     scene.frame_end = total_frames
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(FRAMES_DIR / "frame_")
-    scene.eevee.taa_render_samples = 24
-    scene.view_settings.view_transform = "Standard"
-    scene.view_settings.exposure = -0.05
-    setup_rickstyle_compositor(scene)
+    # Chibi V2 Surrounding Glow (Threshold=1.18 keeps snow-white faces razor-sharp while practical lights/screens bloom!)
+    setup_rickstyle_compositor(scene, glow_threshold=1.18, glow_strength=0.65, glow_size=0.82)
 
     world = bpy.data.worlds.new("World")
     scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
-    bg.inputs["Color"].default_value = (0.86, 0.90, 0.98, 1.0)
-    bg.inputs["Strength"].default_value = 0.44
+    bg.inputs["Color"].default_value = (0.76, 0.84, 0.98, 1.0)
+    bg.inputs["Strength"].default_value = 0.36
 
-    # --- SAMPLE SET A (Replace/expand with story-specific sets spaced 18m apart along X!) ---
-    carpet_mat = make_rickstyle_mat("floor_mat", tex_path=TEX / "office_carpet.png", uv_scale=4.0, ao_strength=0.14)
-    wall_mat = make_rickstyle_mat("wall_mat", (0.95, 0.96, 0.99, 1.0), ao_strength=0.12)
-    ceil_mat = make_rickstyle_mat("ceil_mat", tex_path=TEX / "ceiling_grid.png", uv_scale=3.5, ao_strength=0.08)
+    # --- SAMPLE SET A (Realistic-Cartoon PBR + Chibi V2 Glow; add more sets 18m apart along +X!) ---
+    carpet_mat = make_realistic_cartoon_mat("floor_mat", tex_path=TEX / "office_carpet.png", uv_scale=4.0, roughness=0.88, bump_strength=0.18, noise_scale=52.0, ao_strength=0.20)
+    wall_mat = make_realistic_cartoon_mat("wall_mat", (0.93, 0.95, 0.98, 1.0), roughness=0.72, bump_strength=0.07, noise_scale=28.0, ao_strength=0.16)
+    trim_mat = make_realistic_cartoon_mat("trim_mat", (0.76, 0.80, 0.88, 1.0), roughness=0.40, coat=0.20, bump_strength=0.03)
+    wood_mat = make_realistic_cartoon_mat("wood_mat", tex_path=TEX / "wood_oak.png", uv_scale=1.5, roughness=0.28, coat=0.35, bump_strength=0.14, use_tex_bump=True)
+    ceil_mat = make_realistic_cartoon_mat("ceil_mat", tex_path=TEX / "ceiling_grid.png", uv_scale=3.5, roughness=0.78, bump_strength=0.08, ao_strength=0.10)
+    glow_panel = make_rickstyle_mat("fluor_glow", (1.0, 0.98, 0.92, 1.0), emit_strength=3.4, flat_unlit=True)
+
     add_box("floor", (0, 0, -0.05), (10, 10, 0.1), carpet_mat)
     add_box("wall_back", (0, 3.2, 2.0), (10, 0.15, 4.2), wall_mat)
+    add_box("baseboard", (0, 3.11, 0.07), (10, 0.04, 0.14), trim_mat)
     add_box("ceil", (0, 0, 3.55), (10, 10, 0.12), ceil_mat)
-    build_bookshelf("shelf_bg", (1.9, 2.6, 0.0))
+    add_box("fluor_panel", (0.2, 1.0, 3.465), (1.30, 0.52, 0.03), glow_panel, lineart="EXCLUDE")
+    add_box("sample_desk", (1.25, 2.20, 0.72), (1.20, 0.65, 0.06), wood_mat, bevel=0.012)
+    build_bookshelf("shelf_bg", (2.1, 2.7, 0.0))
+    # Delicate peripheral Chibi V2 glowing sparkles (kept up near lights, never over character faces!)
+    add_glow_motes("room_motes", (0.6, 2.0, 2.45), (1.5, 0.7, 0.45), count=12, emit=2.5, alpha=0.45, f_start=1, f_end=total_frames, seed=11)
 
     hero = RickstyleCharacter(
-        "Hero", (0.0, 1.2, 0.0), TEX / "outfit_employee_blue.png",
+        "Hero", (-0.65, 1.55, 0.0), TEX / "outfit_employee_blue.png",
         {
             "smug": TEX / "face_half_lid_smug.png",
             "worried": TEX / "face_worried_sweat.png",
             "blink": TEX / "face_blink.png",
         },
         default_expr="smug",
-        hair_style="emp_bangs", hair_tex=TEX / "hair_emp_brown.png", rot_z=0.0,
+        hair_style="emp_bangs", hair_tex=TEX / "hair_emp_brown.png", rot_z=1.35,
     )
     hero.kf_expr(1, "smug")
-    # 12-Principles zero-skate 3/4 walk + living idle & smooth AUTO_CLAMPED curves!
-    hero.walk_to(6, min(60, total_frames - 10), (-0.65, 1.45, 0.0), (0.15, 1.15, 0.0),
+    # 2-Bone Analytical IK zero-skate 3/4 walk (forward knees, natural opposite arm swing, smooth Bezier curves!)
+    hero.walk_to(6, min(60, total_frames - 10), (-0.65, 1.55, 0.0), (0.15, 1.38, 0.0),
                  step_frames=9, anticipate=True, settle=True, head_look=(0.0, 0.0, -0.35))
     hero.add_blinks(1, total_frames, interval=66, base_expr="smug")
 
-    bpy.ops.object.light_add(type="AREA", location=(0.0, 0.2, 3.35))
+    bpy.ops.object.light_add(type="AREA", location=(0.0, 0.2, 3.32))
     li = bpy.context.active_object
-    li.data.energy = 195
+    li.data.energy = 175
     li.data.size = 4.6
+    bpy.ops.object.light_add(type="AREA", location=(3.0, 1.2, 1.95), rotation=(0.0, math.pi / 2, 0.0))
+    l_rim = bpy.context.active_object
+    l_rim.data.energy = 110
+    l_rim.data.size = 1.6
+    l_rim.data.color = (1.0, 0.86, 0.62)
 
-    cam, tgt = setup_camera_rig(scene, (0.3, -1.8, 1.45), (0.0, 1.2, 1.05), lens=32)
+    cam, tgt = setup_camera_rig(scene, (0.35, -1.85, 1.48), (0.0, 1.45, 1.06), lens=31)
     cam.keyframe_insert("location", frame=1)
     tgt.keyframe_insert("location", frame=1)
-    cam.location = (-0.2, -1.4, 1.40)
+    cam.location = (-0.18, -1.45, 1.42)
     cam.keyframe_insert("location", frame=total_frames)
     tgt.keyframe_insert("location", frame=total_frames)
     hero.polish_curves()
     polish_organic_fcurves([cam, tgt])
     snap_camera_cuts(cam, tgt, [])
 
-    setup_rickstyle_lineart(radius=0.0068, boil=True)
+    # Fine 0.0056 Grease Pencil ink: preserves realistic PBR bump & reflections while keeping crisp cartoon lines!
+    setup_rickstyle_lineart(radius=0.0056, boil=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(PROJ_DIR / "scene_rickstyle.blend"))
 
     if os.environ.get("PREVIEW_ONLY") == "1":

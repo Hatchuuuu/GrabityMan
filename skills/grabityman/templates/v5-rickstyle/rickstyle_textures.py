@@ -378,6 +378,25 @@ def generate_env_pack(tex_dir):
         d.ellipse([x + w2 // 2 - 16, y + 12, x + w2 // 2 + 16, y + 44], fill=(224, 42, 42))
     im.resize((512, 320), Image.Resampling.LANCZOS).save(tex_dir / "corkboard.png")
 
+    # Realistic-cartoon warm oak wood-grain texture for desks, cabinets & tables!
+    W, H = 512, 512
+    oak = Image.new("RGB", (W, H), (186, 140, 96))
+    px = oak.load()
+    for y in range(H):
+        for x in range(W):
+            w = math.sin(y * 0.095 + math.sin(x * 0.018) * 3.2) * 0.5 + math.sin(y * 0.24 + x * 0.008) * 0.3
+            fine = math.sin(y * 0.72 + math.cos(x * 0.04) * 1.5) * 0.2
+            v = (w + fine) * 16.0
+            px[x, y] = (
+                max(0, min(255, int(192 + v))),
+                max(0, min(255, int(146 + v * 0.85))),
+                max(0, min(255, int(102 + v * 0.65))),
+            )
+    do = ImageDraw.Draw(oak)
+    for py in range(0, H, 128):
+        do.line([(0, py), (W, py)], fill=(128, 92, 60), width=2)
+    oak.save(tex_dir / "wood_oak.png")
+
 
 def generate_rickstyle_pack(tex_dir):
     tex_dir = Path(tex_dir)
