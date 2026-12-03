@@ -29,13 +29,22 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillRoot = Split-Path -Parent $ScriptDir
 $RepoRoot  = Split-Path -Parent (Split-Path -Parent $SkillRoot)
 
-function Copy-DirectorySafe([string]$Source, [string]$Dest) {
+function Copy-DirectoryOverlay([string]$Source, [string]$Dest) {
     $srcResolved = (Resolve-Path -Path $Source).Path
     $dstResolved = if (Test-Path $Dest) { (Resolve-Path -Path $Dest).Path } else { "" }
     if ($srcResolved -ne $dstResolved) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Dest) | Out-Null
-        if (Test-Path $Dest) { Remove-Item -Recurse -Force $Dest }
-        Copy-Item -Path $Source -Destination $Dest -Recurse -Force
+        New-Item -ItemType Directory -Force -Path $Dest | Out-Null
+        # Non-destructive overlay copy: updates official files WITHOUT deleting any user custom local files!
+        Get-ChildItem -Path $srcResolved -Recurse -Force | ForEach-Object {
+            $rel = $_.FullName.Substring($srcResolved.Length).TrimStart('\', '/')
+            $target = Join-Path $Dest $rel
+            if ($_.PSIsContainer) {
+                New-Item -ItemType Directory -Force -Path $target | Out-Null
+            } else {
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+                Copy-Item -Path $_.FullName -Destination $target -Force
+            }
+        }
     }
 }
 
@@ -49,9 +58,9 @@ function Install-GrabityPlugin([string]$PluginDest) {
         '{"name":"grabityman"}' | Set-Content -Path (Join-Path $PluginDest "plugin.json") -Encoding UTF8
     }
     if (Test-Path $rulesSrc) {
-        Copy-DirectorySafe -Source $rulesSrc -Dest (Join-Path $PluginDest "rules")
+        Copy-DirectoryOverlay -Source $rulesSrc -Dest (Join-Path $PluginDest "rules")
     }
-    Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $PluginDest "skills\grabityman")
+    Copy-DirectoryOverlay -Source $SkillRoot -Dest (Join-Path $PluginDest "skills\grabityman")
 }
 
 Write-Host ""
@@ -125,8 +134,8 @@ function Install-PyPkgs([string[]]$Pkgs) {
     }
 }
 
-Write-Host "[4/5] Installing voice & audio studio packages ($Tier tier)..." -ForegroundColor Green
-Install-PyPkgs @("soundfile", "scipy", "numpy", "kokoro-onnx")
+Write-Host "[4/5] Installing voice, audio & REA v3.5 visual studio packages ($Tier tier)..." -ForegroundColor Green
+Install-PyPkgs @("soundfile", "scipy", "numpy", "pillow", "kokoro-onnx")
 
 $kokoroDir = Join-Path $HomeDir "models\kokoro"
 New-Item -ItemType Directory -Force -Path $kokoroDir | Out-Null
@@ -158,7 +167,7 @@ if (-not $SkipGlobalSkillInstall) {
     if ($Scope -eq "local") {
         Write-Host "[5/5] Installing GrabityMan locally with auto-activation into $TargetDir ..." -ForegroundColor Green
         Install-GrabityPlugin -PluginDest (Join-Path $TargetDir ".agents\plugins\grabityman")
-        Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $TargetDir ".agents\skills\grabityman")
+        Copy-DirectoryOverlay -Source $SkillRoot -Dest (Join-Path $TargetDir ".agents\skills\grabityman")
         $agentsRuleSrc = Join-Path $RepoRoot "rules\AGENTS.md"
         if (Test-Path $agentsRuleSrc) {
             $localRulesDir = Join-Path $TargetDir ".agents\rules"
@@ -168,8 +177,8 @@ if (-not $SkipGlobalSkillInstall) {
     } else {
         Write-Host "[5/5] Installing GrabityMan globally with automatic zero-mention activation..." -ForegroundColor Green
         Install-GrabityPlugin -PluginDest (Join-Path $HOME ".gemini\config\plugins\grabityman")
-        Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $HOME ".gemini\config\skills\grabityman")
-        Copy-DirectorySafe -Source $SkillRoot -Dest (Join-Path $HOME ".agents\skills\grabityman")
+        Copy-DirectoryOverlay -Source $SkillRoot -Dest (Join-Path $HOME ".gemini\config\skills\grabityman")
+        Copy-DirectoryOverlay -Source $SkillRoot -Dest (Join-Path $HOME ".agents\skills\grabityman")
     }
 }
 

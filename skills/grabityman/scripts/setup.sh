@@ -27,6 +27,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$SKILL_ROOT/../.." && pwd)"
 
+copy_overlay() {
+  local SRC="$1"
+  local DST="$2"
+  mkdir -p "$DST"
+  # Non-destructive overlay copy: updates official files WITHOUT deleting any user custom local files!
+  cp -R "$SRC/." "$DST/"
+}
+
 install_plugin() {
   local DEST="$1"
   mkdir -p "$DEST/skills"
@@ -36,11 +44,9 @@ install_plugin() {
     printf '{"name":"grabityman"}\n' > "$DEST/plugin.json"
   fi
   if [[ -d "$REPO_ROOT/rules" ]]; then
-    rm -rf "$DEST/rules"
-    cp -R "$REPO_ROOT/rules" "$DEST/rules"
+    copy_overlay "$REPO_ROOT/rules" "$DEST/rules"
   fi
-  rm -rf "$DEST/skills/grabityman"
-  cp -R "$SKILL_ROOT" "$DEST/skills/grabityman"
+  copy_overlay "$SKILL_ROOT" "$DEST/skills/grabityman"
 }
 
 echo ""
@@ -100,8 +106,8 @@ py_install() {
   fi
 }
 
-echo "[4/5] Installing voice & audio studio packages ($TIER tier)..."
-py_install soundfile scipy numpy kokoro-onnx
+echo "[4/5] Installing voice, audio & REA v3.5 visual studio packages ($TIER tier)..."
+py_install soundfile scipy numpy pillow kokoro-onnx
 
 if [[ ! -f "$HOME_DIR/models/kokoro/kokoro-v1.0.onnx" ]]; then
   curl -fsSL "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx" \
@@ -124,16 +130,13 @@ if [[ "$SKIP_GLOBAL" -eq 0 ]]; then
     echo "[5/5] Installing GrabityMan locally with auto-activation into $TARGET_DIR ..."
     install_plugin "$TARGET_DIR/.agents/plugins/grabityman"
     mkdir -p "$TARGET_DIR/.agents/skills" "$TARGET_DIR/.agents/rules"
-    rm -rf "$TARGET_DIR/.agents/skills/grabityman"
-    cp -R "$SKILL_ROOT" "$TARGET_DIR/.agents/skills/grabityman"
+    copy_overlay "$SKILL_ROOT" "$TARGET_DIR/.agents/skills/grabityman"
     [[ -f "$REPO_ROOT/rules/AGENTS.md" ]] && cp "$REPO_ROOT/rules/AGENTS.md" "$TARGET_DIR/.agents/rules/grabityman.md"
   else
     echo "[5/5] Installing GrabityMan globally with automatic zero-mention activation..."
     install_plugin "$HOME/.gemini/config/plugins/grabityman"
     for DST in "$HOME/.gemini/config/skills/grabityman" "$HOME/.agents/skills/grabityman"; do
-      mkdir -p "$(dirname "$DST")"
-      rm -rf "$DST"
-      cp -R "$SKILL_ROOT" "$DST"
+      copy_overlay "$SKILL_ROOT" "$DST"
     done
   fi
 fi

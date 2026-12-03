@@ -34,28 +34,42 @@ A stiff, robotic, or awkward narrator instantly kills viewer retention. Follow t
 
 ---
 
-## 3. Mandatory Rich Foley & Movement SFX Rules
+## 3. Mandatory Rich Action-Synced Foley & Comedy SFX Rules (27-SFX Studio Bank!)
 
-Never leave scenes dry with sparse SFX only at act transitions! Score tightly synchronized foley cues on **every camera move and visual action**:
+Never leave scenes dry with sparse SFX only at act transitions! Score **appropriate, crisp, professional SFX** on **every visual action, transition, graphic pop, and comedy beat** — lively and clean, never chaotic clutter:
 
-- **Short-Form (`9:16`, 45–60s):** Target **40–60+ synced SFX cues**.
+- **Short-Form (`9:16`, 45–63s):** Target **35–60+ synced SFX cues** across `>= 6` distinct SFX types.
 - **Long-Form (`16:9`, 8–12 min):** Target **200–350+ synced SFX cues**.
-- **What Gets an SFX Cue:**
-  - Every camera drone dive, crash zoom, and whip-pan (`whoosh`, `whip_pan` with pitch variation `0.85–1.30`)
-  - Individual walking/running footsteps (`footstep` alternated in pitch `0.92` / `1.06`)
-  - Cartoon hops, eyebrow pops, lightbulb ideas, text/UI hits (`pop`, `ding`, `sparkle`)
-  - Slams, drops, plot twists, suspense reveals (`thud`, `braam`, risers)
-- **Pitch & EQ Variation:** Use `pitch` in `script.json` (`asetrate=44100*P,aresample=44100` in FFmpeg) so repeated footsteps and pops sound organic rather than copy-pasted.
+- **27 Built-In Broadcast Studio SFX (`audio_pipeline.py` — 100% Offline):**
+  - **Transitions & Motion:** `whoosh`, `whip_pan`, `swipe`, `teleport_warp` (3D portal dives), `riser` (pre-reveal tension build), `rewind` (timecard cutaways)
+  - **UI, Explainers & Graphics:** `pop`, `ui_click`, `ding`, `sparkle`, `buzzer` (red-X wrong slams), `shutter`
+  - **Physical Actions & Impacts:** `footstep` (alternate pitch `0.92` / `1.07`), `thud`, `door_open`, `door_slam`, `paper_pack` (packing boxes/folders), `splash` (3D chemical/liquid pours), `glass_shatter`, `clock_tick`, `alarm_ring`, `cash_register`
+  - **Comedy & Drama Stingers:** `braam`, `record_scratch`, `boing`, `rimshot`, `sad_trombone`
+- **Word-Anchored Zero-Drift Sync:** Lock SFX directly to exact WhisperX spoken words inside `script.json` (`{"line": "L5", "word": "doesn't", "offset": -0.02, "type": "buzzer", "volume": 0.56}` or `{"line": "L3", "anchor": "end", "type": "whip_pan"}` or raw `"time": 0.00` for Frame-1 slams!).
+- **Pitch & Volume Taste:** Keep SFX balanced cleanly beneath voice (`0.38–0.74`) and vary `pitch` (`0.88–1.18`) on repeated footsteps/pops so they sound organic.
 
 ---
 
-## 4. Engaging Multi-Instrument BGM & Broadcast Loudness Mastering
+## 4. Dynamic Multi-Mood Background Music (`bgm_segments`) & Broadcast Loudness Mastering
 
-- **Never use flat, monotonous single-frequency sine drones as BGM.** Use local royalty-free / CC0 / CC BY 4.0 multi-instrument music loops matched to each act's mood (upbeat pizzicato comedy, tense thriller percussion, warm orchestral climax), and remember to include proper license credits in the export caption pack when using CC BY tracks.
-- **Sidechain Ducking (`sidechaincompress`):** Automatically ducks BGM smoothly beneath dialogue (`threshold=0.03:ratio=5.5:attack=18:release=260`) so voices stay 100% intelligible without harsh volume cuts.
+- **NEVER use just 1 flat BGM track across the entire video!** Define **`bgm_segments`** in `script.json` (`2–4` mood switches on Shorts, `6–12+` on Long-Form) so the music shifts naturally with every act, room change, or emotional turn:
+  - **6 Built-In Musical Multi-Instrument Moods (100% Offline):** `quirky_comedy`, `scifi_brain`, `suspense_mystery`, `upbeat_aha`, `chaotic_panic`, `chill_cozy` — plus custom recorded local tracks (`"file": "path/to/bgm.wav"`)!
+  - **Mandatory "Comedy Music Drop-Out" (`record_scratch` + `"mood": "silence"`):** ALWAYS cut the BGM dead for **`0.4s–1.0s`** right on a twist or deadpan ending paired with `record_scratch` so the punchline hits twice as hard!
+  - **Example `bgm_segments` in `script.json` (Clearly Audible Broadcast Presence `0.44–0.52`!):**
+    ```json
+    "bgm_segments": [
+      {"start_line": "L1", "end_line": "L3", "mood": "quirky_comedy", "volume": 0.48},
+      {"start_line": "L4", "end_line": "L7", "mood": "scifi_brain",   "volume": 0.46, "fade_in": 0.35},
+      {"start_line": "L8", "end_line": "L8", "mood": "upbeat_aha",    "volume": 0.48, "fade_in": 0.30},
+      {"start_line": "L9", "end_line": "L9", "mood": "silence",       "fade_out": 0.04}
+    ]
+    ```
+- **Broadcast BGM Audibility & Gentle Musical Ducking (`sidechaincompress`):**
+  - Every BGM track is mastered to `-15.5 LUFS` with subtle warm ambience + a **`-2.0 dB @ 2.4 kHz` vocal-pocket carve** so the music stays **rich, lively, and clearly audible on phone speakers AND headphones (`[BGM Audibility]` `-25.5 to -18.5 dB`)** while voices stay 100% crisp!
+  - Gentle musical sidechain ducking (`threshold=0.08:ratio=2.2:attack=24:release=260:knee=3.0`) dips BGM smoothly by only `~3.5–4.5 dB` under speech — NEVER over-crushing the music into silence!
 - **Broadcast Mastering Target:**
-  - `loudnorm=I=-18.0:TP=-2.2:LRA=11,alimiter=limit=0.80:attack=5:release=50:level=false`
-  - Verified by `scripts/qa_gate.py` (`volumedetect` mean loudness around **`-17.0` to `-20.5 dB`**, true peak **`<= -1.0 dB`**, zero clipping).
+  - `loudnorm=I=-16.2:TP=-1.6:LRA=9,alimiter=limit=0.88:attack=4:release=45:level=false`
+  - Verified by `scripts/qa_gate.py` (`volumedetect` mean loudness around **`-16.0` to `-20.0 dB`**, true peak **`<= -1.0 dB`**, zero clipping).
 
 ---
 

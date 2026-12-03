@@ -12,7 +12,7 @@ Paste this into **Antigravity** and press Enter:
 Install and set up the GrabityMan animation skill from https://github.com/Hatchuuuu/GrabityMan
 ```
 
-> **Already installed earlier? Update in 3 seconds** (zero model re-download — keeps all your existing local runtimes untouched):
+> **Already installed earlier? Zero-Data-Loss 3-Second Update** (keeps all your Locked Styles in `~/.grabityman/style_vault`, evolution history, downloaded AI models, `.venv`, and custom local files 100% untouched):
 > ```text
 > Update my GrabityMan skill from https://github.com/Hatchuuuu/GrabityMan
 > ```
@@ -44,11 +44,11 @@ Install and set up the GrabityMan animation skill from https://github.com/Hatchu
 | Feature | What You Get Out of the Box |
 |---|---|
 | **5 Dedicated Studio Modes (`V1–V5`)** | Switch cleanly between **V1 Comic-Pop 3D**, **V2 Cinema 3D**, **V3 Flat-Toon Hybrid 2.5D**, **V4 Reference Clone**, and **V5 Rickstyle** (Blender 4.5 EEVEE Next realistic-cartoon PBR + Chibi V2 glow + 2-Bone IK 3D stick explainers) — zero accidental style bleed. |
-| **100% Reference Image & Video Cloning (`V4`)** | Drop any character drawing, character sheet, or reference clip — GrabityMan automatically dissects its **character 360° views, lighting, surroundings, cut rhythm, captions, and voiceover energy** and builds a 100% original story in that exact style. |
+| **100% Reference Video/Image Copy & Locked Style Vault (`V4` REA v3.5)** | Drop ANY reference video or image to reverse-engineer all **8 creator domains** (Animation/Art Style, Character Movement, Camera Moves, Editing/Transitions, Surroundings Glow/Floor Shine/DOF Blur, Graphics/UI/3D Particles, Colors/3D LUT, and 4-Band SFX). Lock your favorite style permanently into `~/.grabityman/style_vault/` so future scripts automatically reuse that exact quality with **Guarded Self-Improvement** checked against the original frozen reference (zero drift, never lost on updates!). |
 | **360° Flat Character Motion & Emotion Marks** | Smooth `0° → 360°` turnarounds (front, 3/4, side profile, back view), natural walking, running, sitting on real 3D stools/benches, auto-blinking, and 8 pop-in cartoon emotion marks (`!`, `?`, sweat drops, hearts, anger vein, lightbulb, sparkles, `ZZZ`). |
 | **Turbo Parallel & Quota-Saver Engine** | Instant project scaffolding, multi-core parallel audio/lip-sync, smart incremental caching, and an ultra-low-token studio architecture — **produces up to 4×–6× more videos on the same quota at maximum speed with zero quality loss**. |
 | **Short-Form (`9:16`) & Long-Form (`16:9`)** | Built for viral TikTok / Reels / YouTube Shorts (`1080×1920`, 30–90s) AND widescreen YouTube episodes (`1920×1080`, 3–12 min) with clean bold black-outlined captions (1 word per beat on Shorts, 1–2 words on Long-Form — zero bulky boxes). |
-| **Expressive Voice Acting, Lip-Sync & Dense Foley** | Natural offline storytelling voice acting, frame-accurate mouth lip-sync, `40–350+` layered foley sound effects, and background music that ducks automatically under every spoken word. |
+| **Expressive Voice Acting, 27 Studio SFX & 6 Multi-Mood BGM** | Natural offline storytelling voice acting, frame-accurate mouth lip-sync, 27 built-in broadcast foley SFX, 6 multi-instrument background music moods with vocal-pocket EQ + comedy silence drop-outs, and gentle sidechain ducking. |
 | **Zero-Mention Automatic Activation** | Once installed (globally or in a single folder), just ask naturally (*"make a video story about..."*) — no need to type skill names, while staying completely invisible during regular coding or schoolwork. |
 | **Automated Quality Gate & Viral Covers** | Every render passes stream, loudness, framing, physical consistency (zero moonwalking, zero clipping, natural poses), and visual frame QA before delivery — paired with multi-style painted-3D thumbnails. |
 | **Works on Any Laptop (`~1.5 GB`) or GPU PC (`~10 GB`)** | Runs 100% locally offline on Windows, macOS, and Linux — **zero paid API keys, zero viruses, 100% official open-source runtimes**. |

@@ -57,6 +57,23 @@ def run_preflight(proj: Path, scene_py: Path) -> dict:
     if "validate_no_character_collisions" not in src:
         warnings.append("Missing `validate_no_character_collisions(...)` call — add before saving .blend to prevent pass-through bugs!")
 
+    # 6. LAW #25 HARD PREFLIGHT BAN: NEVER allow lazy `_fill_beats` robotic dancing loops!
+    if re.search(r"\bdef\s+_fill_beats\b|\b_fill_beats\s*\(", src):
+        errors.append(
+            "LAW #25 VIOLATION: Forbidden `_fill_beats(...)` robotic dancing loop detected! Write genuine, story-motivated hand-crafted acting & smooth Pixar moving holds instead of automated beat-spam!"
+        )
+
+    # 7. LAW #25 HARD PREFLIGHT BAN: Detect oscillating small `step_dx` cha-cha micro-hop spam!
+    small_hops = [
+        float(m.group(1))
+        for m in re.finditer(r"step_dx\s*=\s*([+-]?0?\.\d+)", src)
+        if 0.04 <= abs(float(m.group(1))) <= 0.22
+    ]
+    if len(small_hops) >= 5:
+        errors.append(
+            f"LAW #25 VIOLATION: Found {len(small_hops)} tiny `step_dx` micro-hops (0.04m..0.22m) which make characters cha-cha dance in place! Set `step_dx=0.0` (feet planted) while talking and use `walk_to()` for real walks!"
+        )
+
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings}
 
 
