@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import wave
+import zipfile
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -2003,6 +2004,67 @@ def cmd_style_vault(args):
         print(json.dumps({"ok": True, "accepted_evolution": True, "active_micro_upgrades_count": len(evo["active_micro_upgrades"]), "record": rec}, indent=2))
         return
 
+    if act == "export":
+        active = _load_active_vault(vroot)
+        slug = _slugify(args.name) if args.name else (active["active_style"] if active else "")
+        if not slug:
+            print(json.dumps({"ok": False, "error": "No style name given and no active locked style found!"}))
+            sys.exit(1)
+        pdir = profiles_dir / slug
+        if not (pdir / "anchor_manifest.json").exists():
+            print(json.dumps({"ok": False, "error": f"Saved style '{slug}' not found in {profiles_dir}."}))
+            sys.exit(1)
+        out_zip = Path(args.zip).expanduser().resolve() if args.zip else (Path.cwd() / f"{slug}_rea_style.zip")
+        out_zip.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for fp in sorted(pdir.rglob("*")):
+                if fp.is_file():
+                    zf.write(fp, arcname=f"{slug}/{fp.relative_to(pdir).as_posix()}")
+        print(json.dumps({"ok": True, "exported_style": slug, "zip_path": str(out_zip), "size_kb": round(out_zip.stat().st_size / 1024.0, 1)}, indent=2))
+        return
+
+    if act == "import":
+        zp = Path(args.zip).expanduser().resolve() if args.zip else None
+        if not zp or not zp.exists():
+            print(json.dumps({"ok": False, "error": f"Style zip not found: {zp}"}))
+            sys.exit(1)
+        with zipfile.ZipFile(zp, "r") as zf:
+            names = [n for n in zf.namelist() if n and not n.endswith("/")]
+            if not names:
+                print(json.dumps({"ok": False, "error": "Empty style zip."}))
+                sys.exit(1)
+            root_slug = _slugify(args.name) if args.name else _slugify(names[0].split("/")[0])
+            pdir = profiles_dir / root_slug
+            pdir.mkdir(parents=True, exist_ok=True)
+            for member in names:
+                parts = member.split("/", 1)
+                rel = parts[1] if len(parts) > 1 else parts[0]
+                if ".." in Path(rel).parts:
+                    continue
+                target = (pdir / rel).resolve()
+                if not str(target).startswith(str(pdir.resolve())):
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(member) as src_f, open(target, "wb") as dst_f:
+                    shutil.copyfileobj(src_f, dst_f)
+        if not (pdir / "anchor_manifest.json").exists():
+            print(json.dumps({"ok": False, "error": "Invalid style zip: missing anchor_manifest.json."}))
+            sys.exit(1)
+        existing = _load_active_vault(vroot)
+        activated = False
+        if (not existing) or args.replace_confirmed:
+            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            active_obj = {
+                "active_style": root_slug, "locked": True, "saved_at": now_iso, "profile_dir": str(pdir),
+                "previous_archived_style": existing["active_style"] if existing else None,
+                "brand_lane_note": "Imported REA style.",
+            }
+            vroot.mkdir(parents=True, exist_ok=True)
+            active_path.write_text(json.dumps(active_obj, indent=2), encoding="utf-8")
+            activated = True
+        print(json.dumps({"ok": True, "imported_style": root_slug, "profile_dir": str(pdir), "activated_as_locked": activated}, indent=2))
+        return
+
 
 def main():
     p = argparse.ArgumentParser(description="GrabityMan Video & Image REA v3.5 - 1000% Full-Spectrum Reverse-Engineering & Locked Style Vault")
@@ -2046,10 +2108,11 @@ def main():
     p_g.add_argument("--min-score", type=float, default=85.0)
 
     p_v = sub.add_parser("style-vault")
-    p_v.add_argument("--action", choices=["status", "list", "save", "switch", "check-anchor", "log-evolution"], required=True)
+    p_v.add_argument("--action", choices=["status", "list", "save", "switch", "check-anchor", "log-evolution", "export", "import"], required=True)
     p_v.add_argument("--vault-dir", default="")
     p_v.add_argument("--from-dir", default="")
     p_v.add_argument("--name", default="")
+    p_v.add_argument("--zip", default="")
     p_v.add_argument("--replace-confirmed", action="store_true")
     p_v.add_argument("--brand-note", default="")
     p_v.add_argument("--cand", default="")
